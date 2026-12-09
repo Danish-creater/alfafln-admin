@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-09 · v0.3.2 (teaching engine, prototype control bar restored) · schema v0.3.0_
+_Last updated: 2026-12-09 · v0.3.3 (student login has all 5 tabs) · schema v0.3.0_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.

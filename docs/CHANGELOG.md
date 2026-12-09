@@ -39,3 +39,7 @@
 ## 2026-12-09 — v0.3.2 · Exactly the prototype's controls
 - The top-right bar is back exactly as in the original (📱 Mobile · 🖥 Desktop · हि · EN); the buttons switch layout for the visit, while the first layout still follows the screen.
 - Sign out moved out of the bar to the end of the Me tab, so no icon differs from the original.
+
+## 2026-12-09 — v0.3.3 · Student login: all 5 tabs
+- Student/parent login now shows Home, Books, Practice, Children and Me exactly like the original (was Practice only), on phone and desktop.
+- Each account starts at zero; only teachers and principals can add children.
