@@ -29,3 +29,9 @@
 - Teachers: every prototype feature, with progress saved per user (`/me/app-state`, table `user_app_state`, schema v0.3.0); new teachers start at zero; adding a child saves the student and creates the family login (`/me/kids`).
 - Students (family login): pick the child, then the 20 practice games; teacher-only buttons hidden.
 - Console rail now matches the prototype's desktop navigation; teacher activity feeds the reports.
+
+## 2026-12-09 — v0.3.1 · Phone and PC layouts
+- Layout follows the screen width (phone → mobile layout with bottom tabs, PC → desktop with side rail), live on resize; Mobile/Desktop preview buttons removed (decision #23).
+- Sign out added to the Me tab on phones; phone sign-in panel gets a paper background so it no longer sits on the photos.
+- Fixed: an internal variable clash that could show the prototype's demo login instead of the real sign-in.
+- `start-api.bat` finds Laragon's PHP when run from plain cmd.

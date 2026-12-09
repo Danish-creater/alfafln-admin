@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-09 · v0.3.0 (teaching engine) · schema v0.3.0_
+_Last updated: 2026-12-09 · v0.3.1 (teaching engine, auto layout) · schema v0.3.0_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -43,6 +43,9 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - Next: push; AWS staging (EC2, RDS, buckets, Amplify); CSV bulk import of accounts; Phase 1b teacher onboarding; then Phase 2 (books, reader, today's class).
 
 ## Gotchas
+- overrides.js must not declare a variable named like a prototype global (`MODE`, `S`, `LANG`, `KIDS`…): use `EMODE` for the engine mode. A clash silently broke sign-in once.
+- Layout = width (<900 mobile, ≥900 desktop, decision #23); `alfa2_mode` is device-only and never saved to the API (bridge.js LOCAL_ONLY).
+- The prototype hides `#ctl` on phones; anything put there must also be reachable another way (Sign out is also in the Me tab).
 - The prototype already uses many short class names (`lnk7`, `tt7`, `sh7`…): give anything added in overrides.js a new, unique name (e.g. `alink9`, `af7`, `kp7`).
 - The prototype draws its first screen while loading, before overrides.js runs: only start on screens the prototype itself defines (`intro`, `welcome`, `home`, `games`, `login`), then `go()` to added screens.
 - Without seed keys the prototype invents demo progress; `freshTeacher()` in EngineFrame.tsx prevents it.
