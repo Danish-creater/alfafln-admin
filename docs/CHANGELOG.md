@@ -18,3 +18,7 @@
 - Rule: all dates shown as **dd-mm-yyyy** (decision #20). Front end `src/lib/date.ts`; last sign-in, last active, academic year dates converted; academic-year forms take dd-mm-yyyy.
 - `schools:import` accepts paths relative to the project root (spark runs from `public/`).
 - Windows helpers: `alfafln-admin/setup-local.bat`, `start-api.bat`, `alfafln-frontend/start-local.bat`.
+
+## 2026-12-09 — v0.2.2 · Prototype look and feel
+- Restyled the whole front end to the prototype's terracotta theme (decision #21): tokens, pill buttons, translucent cards, colour blobs, light icon rail with line icons, greeting with weekday and dd-mm-yyyy date, Tina-Toto bubble, classroom photo wall on sign-in and forgot-password.
+- Added 15 classroom photos and the Tina-Toto image (from the prototype) under `public/img/`.

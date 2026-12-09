@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-09 · v0.2.1 (Phase 1a: logins, masters, accounts, reports) · schema v0.2.0_
+_Last updated: 2026-12-09 · v0.2.2 (Phase 1a: logins, masters, accounts, reports) · schema v0.2.0_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -24,6 +24,7 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - WhatsApp = share links from the teacher's own WhatsApp. Parent consent = tick box + line on parent link (`guardians.consent_at`).
 
 ## How things are done
+- **Design = prototype 3.4 terracotta theme** (decision #21): `#b8542b` primary, `#faf5ee` paper, `#2b2119` ink, Noto Sans Devanagari, pill buttons, blobs, Tina-Toto bubble, photo-wall sign-in. Never introduce the old green as the main colour (green `#2e8b57` only for success / children's practice). Compare new screens against the prototype before shipping.
 - **Dates: always dd-mm-yyyy for users** (dd-mm-yyyy hh:mm for times) — screens, reports, CSV/Excel exports, PDFs, certificates, WhatsApp/SMS text. API + DB stay ISO `yyyy-mm-dd`. Front end: `src/lib/date.ts` (`fmtDate`, `fmtDateTime`, `parseDate`); back end: format with `date('d-m-Y')` only when the server itself writes user-facing text (PDFs, messages, exports). Decision #20.
 - API: `/api/v1`, envelope `{data, meta, error}`, JWT bearer (15 min) + rotating refresh token (30 days). Route filter `jwt:<roles>`; area limits via `AuthContext::chain()`; `Hierarchy::resolve()` fills a chain from its lowest level.
 - Masters: one generic `MasterController`; each master is a small subclass (table, fields, rules, joins, scope map).
@@ -33,6 +34,7 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - Every change: update docs, tick `04-roadmap.md`, add `CHANGELOG.md` line, update this file, copy `docs/` to both repos.
 
 ## Current state
+- **Student side NOT built yet**: family login works and shows a pick-your-child page, but children can't be added from the UI yet (students CRUD is Phase 4) and there are no practice games yet (Phase 3). Product owner asked about this on 2026-12-09.
 - Built (v0.2.0, local, all checks passing): auth (login, refresh, logout, forgot/reset by OTP, change password), accounts for all roles, masters CRUD for 8 masters, lookups, reports drill-down, React console in Hindi/English, teacher & family landing pages, CI workflows, Amplify config, Nginx config, deploy script.
 - Data: school list imported → 11 states, 28 districts, 257 blocks, 204 clusters, 27,838 schools.
 - **GitHub**: v0.2.0 pushed by the product owner from his laptop (`Documents\alfafln`, merged with the initial README commits). Claude's GitHub app is requested on GETI-EDU but **waiting for an org owner to approve** — until then Claude hands changes over as patch files and the owner pushes.
