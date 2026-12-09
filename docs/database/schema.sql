@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ALfA Teacher Platform — MySQL 8 schema (design source of truth)
--- Version: 0.2.0 (roles + hierarchy + admin masters)   Engine: InnoDB   Charset: utf8mb4_unicode_ci
+-- Version: 0.3.0 (teaching engine state)   Engine: InnoDB   Charset: utf8mb4_unicode_ci
 --
 -- Conventions
 --   * id BIGINT UNSIGNED AUTO_INCREMENT primary keys.
@@ -852,6 +852,15 @@ CREATE TABLE report_school_daily (                  -- nightly aggregate; office
 );
 
 -- @domain Files, sync & audit
+CREATE TABLE user_app_state (                       -- teaching engine storage: one row per prototype key per user
+  user_id          BIGINT UNSIGNED NOT NULL,
+  state_key        VARCHAR(120) NOT NULL,           -- alfa26_prof, alfa26_lv, alfa21_note_*, alfa27_gp …
+  state_value      MEDIUMTEXT NOT NULL,
+  updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, state_key),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
 CREATE TABLE uploads (                              -- user files in S3 (private bucket, presigned)
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,

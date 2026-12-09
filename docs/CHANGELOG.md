@@ -22,3 +22,10 @@
 ## 2026-12-09 — v0.2.2 · Prototype look and feel
 - Restyled the whole front end to the prototype's terracotta theme (decision #21): tokens, pill buttons, translucent cards, colour blobs, light icon rail with line icons, greeting with weekday and dd-mm-yyyy date, Tina-Toto bubble, classroom photo wall on sign-in and forgot-password.
 - Added 15 classroom photos and the Tina-Toto image (from the prototype) under `public/img/`.
+
+## 2026-12-09 — v0.3.0 · Teaching engine: teacher and student sides
+- Teacher and student screens are now the prototype itself (decision #22, docs/08-teaching-engine.md): `tools/proto/build_engine.py` turns the 31 MB HTML into `public/proto/engine.html` + 448 media files; `bridge.js` and `overrides.js` connect it.
+- Sign-in for every role uses the prototype's photo-wall login with real mobile/password and OTP reset.
+- Teachers: every prototype feature, with progress saved per user (`/me/app-state`, table `user_app_state`, schema v0.3.0); new teachers start at zero; adding a child saves the student and creates the family login (`/me/kids`).
+- Students (family login): pick the child, then the 20 practice games; teacher-only buttons hidden.
+- Console rail now matches the prototype's desktop navigation; teacher activity feeds the reports.

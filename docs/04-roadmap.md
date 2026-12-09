@@ -6,11 +6,12 @@ Phases are ordered so that each one ends with something a teacher can use on a r
 |---|---|---|---|
 | 0 | Foundations | 1 | **Mostly done** — AWS set-up and first push pending |
 | 1a | Logins, masters, accounts, reports | 1 | **Done (local)** — v0.2.0, waiting to push to GitHub |
-| 1b | Teacher onboarding & home shell | 1 | not started |
-| 2 | Books, reader, ALfA House, today's class | 2 | not started |
-| 3 | Practice games | 2 | not started |
-| 4 | Children, attendance, send home, parents, child app | 2–3 | not started |
-| 5 | Teacher learning: staircase, quizzes, points, certificates, register, research | 2 | not started |
+| 1c | Teaching engine: prototype screens for teachers and students, data per user in the API | 1 | **Done (v0.3.0)** |
+| 1b | Teacher onboarding & home shell | 1 | covered by 1c (prototype intro, welcome, My classes) |
+| 2 | Books, reader, ALfA House, today's class | 2 | screens live via engine; structured lesson events pending |
+| 3 | Practice games | 2 | screens live via engine (teacher + child); practice events pending |
+| 4 | Children, attendance, send home, parents, child app | 2–3 | children + family logins done; WhatsApp/links/child-app tokens pending |
+| 5 | Teacher learning: staircase, quizzes, points, certificates, register, research | 2 | screens live via engine; certificates PDF, register uploads pending |
 | 6 | Offline hardening, officer reports, launch | 2 | not started |
 
 ## Phase 0 — Foundations

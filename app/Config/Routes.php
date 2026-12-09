@@ -27,6 +27,11 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $r->patch('me', 'Auth::updateMe');
         $r->post('me/password', 'Auth::changePassword');
         $r->get('lookups/(:segment)', 'Lookups::list/$1');
+        // teaching engine (the ALfA prototype run inside the app)
+        $r->get('me/app-state', 'AppState::index');
+        $r->put('me/app-state', 'AppState::update');
+        $r->get('me/kids', 'AppState::kidsList');
+        $r->put('me/kids', 'AppState::kids');
     });
 
     // --- accounts: superadmin, officers, principals, teachers (each manages lower roles in their area) ---

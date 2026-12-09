@@ -14,6 +14,7 @@ The same `docs/` folder is kept in both repos: [alfafln-frontend](https://github
 | [database/schema.sql](database/schema.sql) | MySQL schema (design source of truth) |
 | [database/er-diagram.md](database/er-diagram.md) | ER diagram (Mermaid, renders on GitHub) |
 | [database/er-diagram.html](database/er-diagram.html) | Interactive ER page, published at https://claude.ai/artifact/Lv7yw1zfmeNoBKLEJmqhm4 |
+| [08-teaching-engine.md](08-teaching-engine.md) | How the prototype runs inside the app for teachers and students |
 | [07-deployment.md](07-deployment.md) | Amplify, EC2, RDS, S3 set-up and release steps |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, by date |
 

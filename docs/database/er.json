@@ -1,5 +1,5 @@
 {
- "version": "0.2.0",
+ "version": "0.3.0",
  "domains": [
   "Geography & schools",
   "Identity & access",
@@ -5497,6 +5497,57 @@
    ]
   },
   {
+   "name": "user_app_state",
+   "domain": "Files, sync & audit",
+   "note": "teaching engine storage: one row per prototype key per user",
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "bigint",
+     "null": false,
+     "note": "",
+     "pk": true,
+     "uq": false,
+     "fk": "users"
+    },
+    {
+     "name": "state_key",
+     "type": "varchar(120)",
+     "null": false,
+     "note": "alfa26_prof, alfa26_lv, alfa21_note_*, alfa27_gp …",
+     "pk": true,
+     "uq": false
+    },
+    {
+     "name": "state_value",
+     "type": "mediumtext",
+     "null": false,
+     "note": "",
+     "pk": false,
+     "uq": false
+    },
+    {
+     "name": "updated_at",
+     "type": "datetime",
+     "null": false,
+     "note": "",
+     "pk": false,
+     "uq": false
+    }
+   ],
+   "fks": [
+    {
+     "col": "user_id",
+     "ref": "users",
+     "refcol": "id"
+    }
+   ],
+   "pk": [
+    "user_id",
+    "state_key"
+   ]
+  },
+  {
    "name": "uploads",
    "domain": "Files, sync & audit",
    "note": "user files in S3 (private bucket, presigned)",
@@ -6792,6 +6843,14 @@
    "col": "cluster_id",
    "to": "clusters",
    "optional": true,
+   "one_to_one": false,
+   "cross": true
+  },
+  {
+   "from": "user_app_state",
+   "col": "user_id",
+   "to": "users",
+   "optional": false,
    "one_to_one": false,
    "cross": true
   },

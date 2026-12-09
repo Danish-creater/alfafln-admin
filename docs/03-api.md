@@ -18,6 +18,8 @@ Auth header: `Authorization: Bearer <access token>`. Lists are paged with `?page
 | | `GET/PUT/DELETE /masters/{res}/{id}` | one / update / deactivate (`?hard=1` deletes when unused) — writes superadmin only | 1 |
 | | `GET /lookups/{states,districts,blocks,clusters,schools,programmes,subjects}?parent_id=&q=` | id/name lists for dropdowns, scoped | 1 |
 | **Reports** ✅ | `GET /reports/overview?level=&id=&days=` | totals for an area + one row per unit below (state → … → school → teachers) | 1 |
+| **Engine** ✅ | `GET /me/app-state` · `PUT /me/app-state` | teaching-engine storage per user (`{set:{key:value}, del:[key]}`) | 1c |
+| | `GET /me/kids` · `PUT /me/kids` | children ⇄ students, class sections, guardians, family logins | 1c |
 | **Health** ✅ | `GET /health` | uptime / DB check | 0 |
 | **Me** ✅ | `GET /me` · `PATCH /me` · `POST /me/password` | profile (with place names; children for family logins), change password (returns fresh tokens) | 1 |
 | | `GET /me/bootstrap` | profile, assignments, students, progress, settings in one call | 1 |
