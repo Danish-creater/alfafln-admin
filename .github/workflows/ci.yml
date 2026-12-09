@@ -1,0 +1,39 @@
+name: ci
+on:
+  push: { branches: [main, develop] }
+  pull_request:
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: alfafln }
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: intl, mbstring, mysqli, curl }
+      - run: composer install --no-interaction --prefer-dist
+      - run: find app -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Configure
+        run: |
+          cp env.example .env
+          sed -i "s/^CI_ENVIRONMENT = .*/CI_ENVIRONMENT = development/" .env
+          sed -i "s/^database.default.username = .*/database.default.username = root/; s/^database.default.password =.*/database.default.password = root/" .env
+          sed -i "s/^alfa.jwtSecret =.*/alfa.jwtSecret = $(openssl rand -hex 32)/" .env
+      - run: php spark migrate
+      - run: php spark db:seed BaseDataSeeder
+      - name: Import a slice of the school list
+        run: |
+          printf 's_no,geography,programme,state,district,block,cluster,school_name,udise_code,school_type,head_teacher,teachers,students_gr1_5,note\n1,Lucknow (whole district),"Geography-wide, high-touch",Uttar Pradesh,Lucknow,Bakshi Ka Talab,,BASIC SCHOOL PAHADPUR,09270813006,Primary,,3,149,\n' > /tmp/s.csv
+          php spark schools:import /tmp/s.csv
+      - run: php spark user:create superadmin 9000000001 "CI Admin"
+      - name: Smoke test
+        run: |
+          php spark serve --port 8080 > /tmp/serve.log 2>&1 &
+          sleep 3
+          python3 tests/smoke/smoke_api.py http://localhost:8080 9000000001
+      - if: failure()
+        run: cat /tmp/serve.log writable/logs/*.log || true

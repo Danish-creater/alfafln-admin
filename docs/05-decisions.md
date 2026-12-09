@@ -1,0 +1,34 @@
+# 05 · Decisions
+
+## Decided (ADR log)
+
+| # | Decision | Reason | Date |
+|---|---|---|---|
+| 1 | React (Vite, TypeScript) PWA on AWS Amplify; CodeIgniter 4 API on EC2; RDS MySQL; S3 for storage | Given by the product owner | 2026-12-09 |
+| 2 | One React build serves the teacher app, the parent link (`/h/`) and the child app (`/k/`) | One codebase, the game engine is shared | 2026-12-09 |
+| 3 | Offline-first: content packs + IndexedDB outbox + idempotent `POST /sync` with client UUIDs | The prototype's core promise; patchy rural data | 2026-12-09 |
+| 4 | Practice questions are generated on the device; the server stores sessions and answers, not questions | Matches the prototype, works offline, tiny payloads | 2026-12-09 |
+| 5 | Two S3 buckets: public content via CloudFront, private uploads via presigned URLs | Cacheable media vs. children's and teachers' private files | 2026-12-09 |
+| 6 | Bilingual content stored as `*_hi` / `*_en` column pairs | Only two languages today; simple queries. Revisit if a third language arrives | 2026-12-09 |
+| 7 | Points, stars and certificates are computed on the server from synced events | Cannot be inflated by editing the device | 2026-12-09 |
+| 8 | `docs/database/schema.sql` is the design source; CI4 migrations follow it; the ER diagram is generated from it | One place to change; diagram never drifts | 2026-12-09 |
+| 9 | AWS region ap-south-1 (Mumbai) | Keep school and child data in India | 2026-12-09 |
+| 10 | Eight roles: superadmin, state / district / block / cluster officer, principal, teacher, student | Product owner | 2026-12-09 |
+| 11 | Hierarchy state → district → block → cluster → school is kept as masters, editable by the superadmin; every account carries its full chain and sees only its own area | Product owner: reports per level, masters editable from admin | 2026-12-09 |
+| 12 | Username = 10-digit mobile; every new account starts with password `alfafln`; changing it is optional (no forced change) | Product owner | 2026-12-09 |
+| 13 | Forgot password by 6-digit OTP sent through **MSG91** (OTP API v5, DLT template); OTP is generated and checked by our server. `alfa.otpDebug` shows the OTP on screen until MSG91/DLT approval is done | Product owner; MSG91 registration in progress | 2026-12-09 |
+| 14 | Student login = the parent's mobile (family login); siblings share it and pick their name | Product owner | 2026-12-09 |
+| 15 | WhatsApp: share links that open the teacher's own WhatsApp (no Business API for now) | Product owner | 2026-12-09 |
+| 16 | Parental consent: tick box when a teacher adds a guardian mobile, plus a line on the first parent link; stored on `guardians.consent_at` | Product owner accepted the default | 2026-12-09 |
+| 17 | Every screen (admin, officers, principal, teacher, student) is in the React repo `alfafln-frontend`; `alfafln-admin` is API-only | Product owner | 2026-12-09 |
+| 18 | Who manages whom: an account manages accounts of lower roles inside its own area (principal → teachers and family logins of the school). Masters are written only by the superadmin; others can read their area | Keeps the hierarchy clean while letting the field create its own logins | 2026-12-09 |
+| 19 | The first migration loads a frozen copy of `schema.sql` (`app/Database/Schema/schema_v0.2.0.sql`); later changes are normal incremental migrations | One source of truth, no hand-copied DDL | 2026-12-09 |
+
+## Open questions
+
+1. **Custom domains** — waiting for the domain from the product owner (e.g. `app.<domain>` on Amplify, `api.<domain>` on EC2). Needed for CORS (`alfa.corsOrigins`) and the API URL in Amplify.
+2. **MSG91 DLT** — registration in progress. Needed: auth key, a DLT-approved OTP template id (with `##OTP##`). Until then `alfa.otpDebug = true` on staging only.
+3. **Clusters** — the school list has clusters only for Vidisha (MP); other districts have none. Cluster officers can only be created where clusters exist; the superadmin can add clusters and move schools into them from Masters.
+4. **Officer dashboards** — which numbers matter most at each level once teachers are active (current report: schools, teachers, sign-in coverage, active in 7 days, enrolment, lessons, practice, home sends, quizzes).
+5. **Bulk account creation** — will principals/teachers be loaded from a sheet (CSV import) or created one by one? Default: add a CSV import in the next phase.
+6. **Speech-to-text** — browser speech recognition only works in Chrome on Android. Default: browser STT where available, otherwise save the voice note only.

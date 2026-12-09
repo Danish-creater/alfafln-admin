@@ -1,0 +1,15 @@
+# Changelog
+
+## 2026-12-09 — Phase 0 planning
+- Analysed prototype 3.4 and the pan-India school list; wrote feature inventory, architecture, API outline, roadmap, decisions, content-migration notes.
+- Schema v0.1.0: 65 tables, 120 foreign keys, 10 domains; validated on MySQL 8.0.
+- ER generator (`tools/er/build_er.py`) → `er.json`, Mermaid `er-diagram.md`, interactive `er-diagram.html`; published the ER page.
+- Content extractor (`tools/content/extract_prototype.py`): 136 page images, 244 audio clips, 68 images, content JSON, 27,841 schools.
+- Project memory started (`docs/MEMORY.md`).
+
+## 2026-12-09 — v0.2.0 · Logins, masters, accounts, reports
+- Decisions: 8 roles; username = mobile; default password `alfafln` (no forced change); forgot password by MSG91 OTP; family login for students; WhatsApp share links; consent default; all screens in React, API-only backend.
+- Schema v0.2.0: roles enum, hierarchy columns on `users`, `guardian_id` for family logins, codes/active flags/timestamps on geography masters, OTP purpose `reset_password`, guardian consent, `report_school_daily`; `user_scopes` removed. 65 tables, 131 foreign keys, 11 domains. ER page republished.
+- `alfafln-admin` (CodeIgniter 4.7): initial migration, `BaseDataSeeder`, `schools:import`, `user:create`, JWT auth, MSG91 OTP, masters CRUD (8), accounts, lookups, reports, health, CORS, CI workflow, Nginx config, deploy script, smoke test.
+- `alfafln-frontend` (React 19 + Vite 8 + TS): sign in, forgot password, console (reports drill-down, accounts, masters, my account), teacher and family landing pages, Hindi/English, Amplify config, CI workflow.
+- Imported 27,838 schools (11 states, 28 districts, 257 blocks, 204 clusters).

@@ -1,0 +1,128 @@
+"""End-to-end smoke test of the API against a running server with the school list imported.
+
+    python3 tests/smoke/smoke_api.py http://localhost:8080 <superadmin_mobile>
+
+Exercises: login, me, masters CRUD down the hierarchy, accounts for every role, area limits,
+forgot/reset password (needs alfa.otpDebug = true), reports. Creates rows with names starting
+"ZZ Smoke" and removes what it can at the end.
+"""
+import json, sys, urllib.request, urllib.error
+
+BASE = sys.argv[1].rstrip("/") + "/api/v1"
+SA = sys.argv[2]
+PW = "alfafln"
+fails = 0
+
+
+def call(method, path, body=None, token=None, expect=None):
+    global fails
+    req = urllib.request.Request(BASE + path, method=method, data=json.dumps(body).encode() if body is not None else None)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req) as r:
+            code, out = r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        code, out = e.code, json.loads(e.read() or b"{}")
+    if expect is not None:
+        ok = code == expect
+        if not ok:
+            fails += 1
+        print(f"{'ok ' if ok else 'FAIL'} {method:6} {path:55} {code}" + ("" if ok else f"  expected {expect}: {out.get('error')}"))
+    return code, out
+
+
+def login(mobile, pw=PW, expect=200):
+    _, o = call("POST", "/auth/login", {"mobile": mobile, "password": pw}, expect=expect)
+    return (o.get("data") or {}).get("access_token")
+
+
+sa = login(SA)
+call("GET", "/me", token=sa, expect=200)
+call("GET", "/me", expect=401)
+login(SA, "wrong", expect=401)
+
+# masters: walk down the hierarchy
+_, st = call("GET", "/masters/states?q=Uttar", token=sa, expect=200)
+up = st["data"][0]["id"]
+_, d = call("POST", "/masters/districts", {"state_id": up, "name": "ZZ Smoke District"}, token=sa, expect=201)
+did = d["data"]["id"]
+call("POST", "/masters/districts", {"state_id": up, "name": "ZZ Smoke District"}, token=sa, expect=409)
+_, b = call("POST", "/masters/blocks", {"district_id": did, "name": "ZZ Smoke Block"}, token=sa, expect=201)
+bid = b["data"]["id"]
+_, c = call("POST", "/masters/clusters", {"block_id": bid, "name": "ZZ Smoke Cluster"}, token=sa, expect=201)
+cid = c["data"]["id"]
+_, s = call("POST", "/masters/schools", {"cluster_id": cid, "name": "ZZ Smoke School", "udise_code": "99999999999"}, token=sa, expect=201)
+sid = s["data"]["id"]
+assert s["data"]["district_id"] == did and s["data"]["state_id"] == up, "school chain not filled"
+call("PUT", f"/masters/schools/{sid}", {"head_teacher": "Smoke HM"}, token=sa, expect=200)
+call("POST", "/masters/schools", {"name": "No district"}, token=sa, expect=422)
+call("GET", f"/masters/schools?cluster_id={cid}", token=sa, expect=200)
+call("GET", "/lookups/blocks?parent_id=" + str(did), token=sa, expect=200)
+
+# accounts for each role
+mob = {"state_admin": "9000000011", "district_admin": "9000000012", "block_admin": "9000000013", "cluster_admin": "9000000014",
+       "principal": "9000000015", "teacher": "9000000016", "student": "9000000017"}
+place = {"state_admin": {"state_id": up}, "district_admin": {"district_id": did}, "block_admin": {"block_id": bid},
+         "cluster_admin": {"cluster_id": cid}, "principal": {"school_id": sid}, "teacher": {"school_id": sid}, "student": {"school_id": sid}}
+ids = {}
+for role, m in mob.items():
+    _, u = call("POST", "/users", {"role": role, "name": f"ZZ Smoke {role}", "mobile": m, **place[role]}, token=sa, expect=201)
+    ids[role] = u["data"]["id"]
+call("POST", "/users", {"role": "teacher", "name": "dup", "mobile": mob["teacher"], "school_id": sid}, token=sa, expect=409)
+call("POST", "/users", {"role": "district_admin", "name": "no place", "mobile": "9000000099"}, token=sa, expect=422)
+
+tok = {r: login(m) for r, m in mob.items()}
+
+# area limits
+call("GET", "/masters/states", token=tok["district_admin"], expect=200)
+_, ds = call("GET", "/masters/districts", token=tok["district_admin"], expect=200)
+assert [x["id"] for x in ds["data"]] == [did], "district admin sees other districts"
+call("POST", "/masters/districts", {"state_id": up, "name": "x"}, token=tok["state_admin"], expect=403)
+_, other = call("GET", "/masters/schools?per_page=1&q=PAHADPUR", token=sa, expect=200)
+call("POST", "/users", {"role": "teacher", "name": "outside", "mobile": "9000000098", "school_id": other["data"][0]["id"]}, token=tok["block_admin"], expect=403)
+_, t2 = call("POST", "/users", {"role": "teacher", "name": "ZZ Smoke teacher 2", "mobile": "9000000018", "school_id": sid}, token=tok["principal"], expect=201)
+call("POST", "/users", {"role": "principal", "name": "nope", "mobile": "9000000097", "school_id": sid}, token=tok["teacher"], expect=403)
+call("GET", "/users", token=tok["student"], expect=403)
+call("GET", "/masters/schools", token=tok["teacher"], expect=403)
+_, ul = call("GET", "/users", token=tok["cluster_admin"], expect=200)
+assert all(u["school_id"] == sid or u["id"] == ids["cluster_admin"] for u in ul["data"]), "cluster admin sees outside users"
+
+# reports
+for r in ["superadmin", "state_admin", "district_admin", "block_admin", "cluster_admin", "principal"]:
+    _, rep = call("GET", "/reports/overview", token=sa if r == "superadmin" else tok[r], expect=200)
+    print(f"     {r:15} scope={rep['data']['scope']['level']}:{rep['data']['scope']['name']} rows={len(rep['data']['rows'])} schools={rep['data']['totals']['schools']}")
+call("GET", "/reports/overview?level=district&id=1", token=tok["cluster_admin"], expect=403)
+call("GET", "/reports/overview", token=tok["teacher"], expect=403)
+
+# passwords
+call("POST", "/me/password", {"current_password": PW, "password": "newpass1"}, token=tok["teacher"], expect=200)
+login(mob["teacher"], PW, expect=401)
+login(mob["teacher"], "newpass1", expect=200)
+_, f = call("POST", "/auth/forgot-password", {"mobile": mob["teacher"]}, expect=200)
+otp = f["data"].get("debug_otp")
+if otp:
+    call("POST", "/auth/reset-password", {"mobile": mob["teacher"], "otp": "000000" if otp != "000000" else "111111", "password": "x123456"}, expect=422)
+    call("POST", "/auth/reset-password", {"mobile": mob["teacher"], "otp": otp, "password": "reset123"}, expect=200)
+    login(mob["teacher"], "reset123", expect=200)
+else:
+    print("     (otpDebug off: reset flow not exercised)")
+call("POST", f"/users/{ids['teacher']}/reset-password", {}, token=tok["principal"], expect=200)
+login(mob["teacher"], PW, expect=200)
+call("POST", "/auth/forgot-password", {"mobile": "9123456780"}, expect=200)  # unknown number answers the same
+
+# refresh rotation
+_, lo = call("POST", "/auth/login", {"mobile": mob["principal"], "password": PW}, expect=200)
+rt = lo["data"]["refresh_token"]
+call("POST", "/auth/refresh", {"refresh_token": rt}, expect=200)
+call("POST", "/auth/refresh", {"refresh_token": rt}, expect=401)
+
+# clean up
+for uid in list(ids.values()) + [t2["data"]["id"]]:
+    call("DELETE", f"/users/{uid}", token=sa, expect=200)
+call("DELETE", f"/masters/districts/{did}?hard=1", token=sa, expect=409)  # still used by the school
+call("DELETE", f"/masters/schools/{sid}", token=sa, expect=200)           # deactivates
+
+print("\nALL PASSED" if not fails else f"\n{fails} FAILED")
+sys.exit(1 if fails else 0)

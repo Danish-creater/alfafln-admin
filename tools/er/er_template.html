@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALfA data model</title>
+<meta name="claude:search" content="Entity-relationship diagram of the ALfA teacher platform's MySQL database. A map of the data domains up top, then each domain's tables drawn as cards with their columns, keys and foreign-key lines. Search finds any table or column; it works like a schema browser or database reference.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineer's reference, calm and exact.
+   IDEA: the ALfA book's own palette — a school register ruled in green.
+   PICTURE: a live map of the data domains; then each domain drawn as linked table cards.
+   COLOUR and TYPE: ALfA green field, cream paper cards, roof red for foreign keys; Mukta + JetBrains Mono for types.
+   LAYOUT: green band with the map, sticky domain chips, card grid with connector overlay. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e4,#0f1712);--paper:light-dark(#fffdf6,#18231c);--ink:light-dark(#17231c,#e9efe6);--mute:light-dark(#5d7064,#9db1a3);--line:light-dark(#e3dccb,#2a3a2f);--g:#086945;--g2:light-dark(#0b8a5b,#3fbf89);--red:light-dark(#d42b30,#ff6b6f);--cream:#fce5a5;--hl:light-dark(#fff1b8,#4a4210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mukta,system-ui,sans-serif;overflow-x:clip}
+code,.ty{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--g);color:#f4f9f2;padding:clamp(24px,4vw,48px) max(5vw,16px) 28px}
+.top .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:center}
+.top h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.top p{margin:0 0 18px;color:#cfe6d8;max-width:46ch;font-size:17px}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpis div b{display:block;font-size:34px;line-height:1;font-weight:800;color:var(--cream)}
+.kpis div span{font-size:14px;color:#cfe6d8}
+@media(max-width:600px){.kpis{gap:16px}.kpis div b{font-size:26px}}
+.map{width:100%;height:auto;display:block}
+.map text{font-family:Mukta,sans-serif}
+.map .dn{cursor:pointer}.map .dn:hover circle,.map .dn:focus circle{stroke:var(--cream);stroke-width:3}
+.map .dn:focus{outline:none}
+@media(max-width:800px){.top .in{grid-template-columns:1fr}}
+</style>
+<header class="top"><div class="in">
+ <div><h1>ALfA data model</h1>
+ <p>Every table behind the teacher app, grouped the way the app is used: schools and people, the books, practice, the teacher's own learning, and what goes home to parents.</p>
+ <div class="kpis" id="kpis"></div></div>
+ <svg class="map" id="map" viewBox="0 0 720 430" role="img" aria-label="Map of data domains and how many foreign keys link them"></svg>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1 1 520px;scrollbar-width:thin;padding-bottom:2px}
+.chips button{flex:none;font:inherit;font-size:15px;font-weight:600;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;cursor:pointer}
+.chips button.on{background:var(--g);border-color:var(--g);color:#fff}
+.chips button:focus-visible,.srch input:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.srch{position:relative;flex:0 1 300px}
+.srch input{width:100%;font:inherit;font-size:16px;padding:8px 12px;min-height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.res{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);max-height:340px;overflow:auto;display:none}
+.res.show{display:block}
+.res button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;color:var(--ink);cursor:pointer}
+.res button:hover,.res button:focus{background:var(--hl)}
+.res small{color:var(--mute);display:block;font-size:13px}
+@media(min-width:900px){.bar{position:sticky}}
+</style>
+<nav class="bar"><div class="in"><div class="chips" id="chips"></div>
+<div class="srch"><input id="q" type="search" placeholder="Find a table or column" aria-label="Find a table or column" autocomplete="off"><div class="res" id="res"></div></div></div></nav>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 60px}
+.dh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 4px}
+.dh h2{font-size:32px;line-height:1.1;margin:0;font-weight:800;color:var(--g2)}
+.dh span{color:var(--mute)}
+.lead{margin:0 0 18px;color:var(--mute);max-width:75ch}
+.stage{position:relative}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:28px 34px;align-items:start}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:90px;box-shadow:0 2px 0 var(--line)}
+.card.hit{outline:3px solid var(--red);outline-offset:2px}
+.card h3{margin:0;padding:9px 12px;font-size:16px;font-weight:800;background:var(--g);color:#fff;display:flex;justify-content:space-between;gap:8px}
+.card h3 small{font-weight:400;opacity:.8;font-size:13px;white-space:nowrap}
+.card .nt{padding:6px 12px 0;font-size:13px;color:var(--mute);line-height:1.35}
+.card ul{list-style:none;margin:0;padding:6px 0 8px}
+.card li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 12px;font-size:14px;line-height:1.35}
+.card li.hit{background:var(--hl)}
+.card li .k{font-size:11px;font-weight:600;width:24px;text-align:center;border-radius:5px;padding:1px 0;color:var(--mute)}
+.card li .k.pk{background:var(--cream);color:#6b4c00}
+.card li .k.fk{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.card li .k.uk{border:1px solid var(--line)}
+.card li .cn{overflow-wrap:anywhere}
+.card li .cn i{font-style:normal;color:var(--mute)}
+.card li .ty{font-size:12px;color:var(--mute);white-space:nowrap}
+.card li .x{grid-column:2/4;font-size:12.5px;color:var(--red);cursor:pointer;background:none;border:0;padding:0;font-family:inherit;text-align:left;text-decoration:underline dotted}
+.card li .en{grid-column:2/4;font-size:12px;color:var(--mute);font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:26px 0 0}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg .k{font-size:11px;font-weight:600;padding:1px 5px;border-radius:5px}.lg .k.pk{background:var(--cream);color:#6b4c00}.lg .k.fk{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.lg .k.uk{border:1px solid var(--line)}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+</style>
+<main id="main"></main>
+<footer id="foot"></footer>
+
+<script>
+{
+const ER=/*__ER_DATA__*/null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const T=Object.fromEntries(ER.tables.map(t=>[t.name,t]));
+const D=ER.domains;
+const NOTE={'Geography & schools':'The master hierarchy, state → district → block → cluster → school, holding the 27,841 schools from the school list. Every level is editable from the admin masters.',
+'Identity & access':'One users table for all eight roles: superadmin, state, district, block and cluster officers, principal, teacher and student (a family login on the parent\'s mobile). The mobile number is the username; passwords are reset by OTP. Each account carries its place in the hierarchy.',
+'Classes & staffing':'A school year has class sections (grade 1–5, section A–D). A teacher can be class teacher of one and subject teacher of others.',
+'Students & attendance':'Children belong to a class section and an area (mohalla), with one guardian mobile for WhatsApp. Daily attendance, and QR codes for the child\'s own app.',
+'Content: books & ALfA House':'The three ALfA books page by page with their teacher notes, link hotspots, class and home activities and demo dialogues, the ALfA House, and every image and audio file on S3.',
+'Practice games':'20 games × 9 levels. Questions are generated on the device; the server keeps the catalogue, each 5-question session and every answer, which drives the "stuck on" alerts and class goals.',
+'Teaching & teacher progress':'Each run of today\'s class, the star rule (a level is lit when it is taught and sent home), reading position, bookmarks, page notes and attendance derived from activity.',
+'Teacher learning & certification':'The Galvaniser staircase (roof, pillars, floor, own question), level quizzes, the points ledger, certificates, evidence, the reflection register and research.',
+'Home practice & parent messages':'Send home creates a link (practice, book pages or the child app) and a WhatsApp message to each guardian, with an optional voice note.',
+'Reports':'A nightly row per school per day. Cluster, block, district and state dashboards add these rows up along the hierarchy.',
+'Files, sync & audit':'Uploads to the private S3 bucket, the offline outbox replay log, and an audit trail.'};
+const cross={};ER.relations.forEach(r=>{const a=T[r.from].domain,b=T[r.to].domain;if(a===b)return;const k=[a,b].sort().join('|');cross[k]=(cross[k]||0)+1});
+document.getElementById('kpis').innerHTML=[[ER.tables.length,'tables'],[ER.relations.length,'relationships'],[D.length,'domains'],['v'+ER.version,'schema']].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+
+/* domain map */
+const map=document.getElementById('map');
+const SHORT={'Geography & schools':'Schools','Identity & access':'Identity','Classes & staffing':'Classes','Students & attendance':'Students','Content: books & ALfA House':'Content','Practice games':'Practice','Teaching & teacher progress':'Teaching','Teacher learning & certification':'Learning','Home practice & parent messages':'Parents','Reports':'Reports','Files, sync & audit':'Files & sync'};
+const drawMap=()=>{const sm=map.clientWidth<520,fs=sm?26:13.5,W=sm?640:720,H=sm?560:430,cx=W/2,cy=H/2+(sm?0:4),R=sm?200:155,ex=sm?1.18:1.38;map.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const P=D.map((d,i)=>{const a=-Math.PI/2+i*2*Math.PI/D.length;return {d,a,x:cx+R*ex*Math.cos(a),y:cy+R*Math.sin(a),n:ER.tables.filter(t=>t.domain===d).length}});
+ const at=Object.fromEntries(P.map(p=>[p.d,p]));
+ const edges=Object.entries(cross).map(([k,n])=>{const [a,b]=k.split('|');const A=at[a],B=at[b];return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#fce5a5" stroke-opacity="${.18+Math.min(.6,n/14)}" stroke-width="${1+Math.min(6,n/2)}"/>`}).join('');
+ const nodes=P.map(p=>{const r=(sm?18:14)+p.n*(sm?2.6:2.2);const lab=(sm?SHORT[p.d]||p.d:p.d.replace('Content: ','')).replace(/&/g,'&amp;');const words=lab.split(' ');const half=Math.ceil(words.length/2);const two=!sm&&words.length>2;const l1=two?words.slice(0,half).join(' '):lab,l2=two?words.slice(half).join(' '):'';
+  const c=Math.cos(p.a),sn=Math.sin(p.a);const side=!sm&&Math.abs(c)>0.35;const anc=side?(c>0?'start':'end'):'middle';const lx=p.x+c*(r+8);const ly0=side?p.y+sn*(r*0.6)-(l2?fs*0.45:-fs*0.35):(sn>0?p.y+r+fs+2:p.y-r-(l2?fs*1.15+8:8));
+  return `<g class="dn" tabindex="0" role="button" data-d="${esc(p.d)}" aria-label="${esc(p.d)}, ${p.n} tables"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="#0b8a5b" stroke="#cfe6d8" stroke-width="1.5"/><text x="${p.x}" y="${p.y+(sm?8:6)}" text-anchor="middle" font-size="${sm?24:17}" font-weight="800" fill="#fff">${p.n}</text>
+  <text x="${side?lx:p.x}" y="${ly0}" text-anchor="${anc}" font-size="${fs}" fill="#f4f9f2">${l1}</text>${l2?`<text x="${side?lx:p.x}" y="${ly0+fs*1.15}" text-anchor="${anc}" font-size="${fs}" fill="#f4f9f2">${l2}</text>`:''}</g>`}).join('');
+ map.innerHTML=edges+nodes;
+ map.querySelectorAll('.dn').forEach(g=>{const go=()=>show(g.dataset.d,null,true);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})})};
+drawMap();let mw=map.clientWidth;const mro=new ResizeObserver(()=>{if(Math.abs(map.clientWidth-mw)>40){mw=map.clientWidth;drawMap()}});mro.observe(map);
+
+/* chips + domain view */
+const chips=document.getElementById('chips'),main=document.getElementById('main');
+chips.innerHTML=D.map(d=>`<button data-d="${esc(d)}">${esc(d)}</button>`).join('');
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.d)});
+let cur=null,ro=null;
+function show(d,focus,scroll){cur=d;
+ chips.querySelectorAll('button').forEach(b=>{const on=b.dataset.d===d;b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})});
+ const ts=ER.tables.filter(t=>t.domain===d);const rels=ER.relations.filter(r=>T[r.from].domain===d);
+ const inbound=ER.relations.filter(r=>T[r.to].domain===d&&T[r.from].domain!==d);
+ const usedBy=[...new Set(inbound.map(r=>T[r.from].domain))];
+ main.innerHTML=`<div class="dh"><h2>${esc(d)}</h2><span>${ts.length} tables · ${rels.length} foreign keys${usedBy.length?` · referenced from ${usedBy.length} other domain${usedBy.length>1?'s':''}`:''}</span></div><p class="lead">${esc(NOTE[d]||'')}</p>
+ <div class="stage" id="stage"><svg id="wires" aria-hidden="true"></svg><div class="grid">${ts.map(card).join('')}</div></div>
+ <div class="lg"><span><b class="k pk">PK</b>primary key</span><span><b class="k fk">FK</b>foreign key: a red line inside the domain, a red link to another domain</span><span><b class="k uk">UK</b>unique</span><span><i>?</i> nullable</span></div>`;
+  main.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.go;show(T[t].domain,{t},true)}));
+ try{history.replaceState(null,'','#'+slug(d))}catch(e){}
+ if(ro)ro.disconnect();const st=document.getElementById('stage');ro=new ResizeObserver(()=>wire(rels));ro.observe(st);wire(rels);
+ if(focus){const el=document.getElementById('t-'+focus.t);if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),2400);
+   if(focus.c){const li=el.querySelector(`[data-c="${CSS.escape(focus.c)}"]`);if(li){li.classList.add('hit');setTimeout(()=>li.classList.remove('hit'),2400)}}
+   el.scrollIntoView({behavior:'smooth',block:'center'});return}}
+ if(scroll)document.querySelector('.bar').scrollIntoView({behavior:'smooth'})}
+function card(t){return `<section class="card" id="t-${esc(t.name)}"><h3>${esc(t.name)}<small>${t.columns.length} cols</small></h3>${t.note?`<div class="nt">${esc(t.note)}</div>`:''}<ul>${t.columns.map(c=>{const k=c.pk?'<b class="k pk">PK</b>':c.fk?'<b class="k fk">FK</b>':c.uq?'<b class="k uk">UK</b>':'<b class="k"></b>';
+ const ext=c.fk&&T[c.fk].domain!==t.domain?`<button class="x" data-go="${esc(c.fk)}">→ ${esc(c.fk)} · ${esc(T[c.fk].domain)}</button>`:'';
+ const en=c.values?`<span class="en">${c.values.map(esc).join(' | ')}</span>`:'';
+ return `<li data-c="${esc(c.name)}" title="${esc(c.note||'')}">${k}<span class="cn">${esc(c.name)}${c.null?'<i> ?</i>':''}</span><span class="ty">${esc(c.type)}</span>${ext}${en}</li>`}).join('')}</ul></section>`}
+function wire(rels){const st=document.getElementById('stage'),sv=document.getElementById('wires');if(!st||!sv)return;const S=st.getBoundingClientRect();let p='';
+ rels.forEach(r=>{if(T[r.to].domain!==T[r.from].domain)return;const a=document.querySelector(`#t-${CSS.escape(r.from)} [data-c="${CSS.escape(r.col)}"]`),b=document.querySelector(`#t-${CSS.escape(r.to)} h3`);if(!a||!b)return;
+  const A=a.getBoundingClientRect(),B=b.getBoundingClientRect();const ay=A.top-S.top+A.height/2,by=B.top-S.top+B.height/2;
+  if(r.from===r.to){const x=A.right-S.left;p+=`<path d="M${x} ${ay}c30 0 30 ${by-ay} 0 ${by-ay}" />`;return}
+  const right=B.left>=A.right-4,left=B.right<=A.left+4;let ax,bx,c1,c2;
+  if(right){ax=A.right-S.left;bx=B.left-S.left;const m=Math.max(24,(bx-ax)/2);c1=ax+m;c2=bx-m}
+  else if(left){ax=A.left-S.left;bx=B.right-S.left;const m=Math.max(24,(ax-bx)/2);c1=ax-m;c2=bx+m}
+  else{ax=A.right-S.left;bx=B.right-S.left;const m=36+Math.abs(ay-by)*.08;c1=Math.max(ax,bx)+m;c2=c1}
+  p+=`<path d="M${ax} ${ay}C${c1} ${ay} ${c2} ${by} ${bx} ${by}"/><circle cx="${bx}" cy="${by}" r="3.5"/>`});
+ sv.innerHTML=`<g fill="none" stroke="var(--red)" stroke-width="1.6" stroke-opacity=".7">${p}</g>`;sv.querySelectorAll('circle').forEach(c=>c.setAttribute('fill','var(--red)'))}
+
+/* search */
+const q=document.getElementById('q'),res=document.getElementById('res');
+const idx=[];ER.tables.forEach(t=>{idx.push({t:t.name,label:t.name,sub:t.domain});t.columns.forEach(c=>idx.push({t:t.name,c:c.name,label:t.name+'.'+c.name,sub:c.type+(c.note?' · '+c.note:'')}))});
+q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();if(!s){res.classList.remove('show');return}
+ const hits=idx.filter(x=>x.label.toLowerCase().includes(s)).sort((a,b)=>(a.c?1:0)-(b.c?1:0)).slice(0,40);
+ res.innerHTML=hits.length?hits.map((h,i)=>`<button data-i="${i}">${esc(h.label)}<small>${esc(h.sub)}</small></button>`).join(''):'<button disabled>No match</button>';res.classList.add('show');
+ res.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{const h=hits[+b.dataset.i];res.classList.remove('show');show(T[h.t].domain,{t:h.t,c:h.c})}))});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';res.classList.remove('show')}if(e.key==='Enter'){const f=res.querySelector('[data-i]');if(f)f.click()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))res.classList.remove('show')});
+
+document.getElementById('foot').textContent=`Generated from docs/database/schema.sql (v${ER.version}) by tools/er/build_er.py. The same model renders as Mermaid in docs/database/er-diagram.md on GitHub.`;
+const fromHash=()=>{const h=location.hash.slice(1);const d=D.find(x=>slug(x)===h);show(d||cur||D[0])};
+addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+</body>
+</html>
