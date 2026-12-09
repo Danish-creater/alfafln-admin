@@ -35,3 +35,7 @@
 - Sign out added to the Me tab on phones; phone sign-in panel gets a paper background so it no longer sits on the photos.
 - Fixed: an internal variable clash that could show the prototype's demo login instead of the real sign-in.
 - `start-api.bat` finds Laragon's PHP when run from plain cmd.
+
+## 2026-12-09 — v0.3.2 · Exactly the prototype's controls
+- The top-right bar is back exactly as in the original (📱 Mobile · 🖥 Desktop · हि · EN); the buttons switch layout for the visit, while the first layout still follows the screen.
+- Sign out moved out of the bar to the end of the Me tab, so no icon differs from the original.
