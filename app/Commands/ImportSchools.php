@@ -47,6 +47,10 @@ class ImportSchools extends BaseCommand
     public function run(array $params)
     {
         $file = $params[0] ?? null;
+        // spark runs from public/, so also try a relative path against the project root
+        if ($file && ! is_file($file) && is_file(ROOTPATH . $file)) {
+            $file = ROOTPATH . $file;
+        }
         if (! $file || ! is_file($file)) {
             CLI::error('Give the path to the CSV file. ' . $this->usage);
 

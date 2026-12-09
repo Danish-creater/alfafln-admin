@@ -22,6 +22,7 @@
 | 16 | Parental consent: tick box when a teacher adds a guardian mobile, plus a line on the first parent link; stored on `guardians.consent_at` | Product owner accepted the default | 2026-12-09 |
 | 17 | Every screen (admin, officers, principal, teacher, student) is in the React repo `alfafln-frontend`; `alfafln-admin` is API-only | Product owner | 2026-12-09 |
 | 18 | Who manages whom: an account manages accounts of lower roles inside its own area (principal → teachers and family logins of the school). Masters are written only by the superadmin; others can read their area | Keeps the hierarchy clean while letting the field create its own logins | 2026-12-09 |
+| 20 | **Dates are shown as dd-mm-yyyy everywhere** (screens, reports, exports, certificates, messages, PDFs); date-times as dd-mm-yyyy hh:mm. Date entry is typed as dd-mm-yyyy. The API and database keep ISO `yyyy-mm-dd` (Asia/Kolkata); convert only at display/entry with `src/lib/date.ts` (`fmtDate`, `fmtDateTime`, `parseDate`) — never `toLocaleDateString` or a raw `<input type=date>` | Product owner | 2026-12-09 |
 | 19 | The first migration loads a frozen copy of `schema.sql` (`app/Database/Schema/schema_v0.2.0.sql`); later changes are normal incremental migrations | One source of truth, no hand-copied DDL | 2026-12-09 |
 
 ## Open questions

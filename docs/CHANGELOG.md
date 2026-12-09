@@ -13,3 +13,8 @@
 - `alfafln-admin` (CodeIgniter 4.7): initial migration, `BaseDataSeeder`, `schools:import`, `user:create`, JWT auth, MSG91 OTP, masters CRUD (8), accounts, lookups, reports, health, CORS, CI workflow, Nginx config, deploy script, smoke test.
 - `alfafln-frontend` (React 19 + Vite 8 + TS): sign in, forgot password, console (reports drill-down, accounts, masters, my account), teacher and family landing pages, Hindi/English, Amplify config, CI workflow.
 - Imported 27,838 schools (11 states, 28 districts, 257 blocks, 204 clusters).
+
+## 2026-12-09 — v0.2.1 · Date format, local Windows setup
+- Rule: all dates shown as **dd-mm-yyyy** (decision #20). Front end `src/lib/date.ts`; last sign-in, last active, academic year dates converted; academic-year forms take dd-mm-yyyy.
+- `schools:import` accepts paths relative to the project root (spark runs from `public/`).
+- Windows helpers: `alfafln-admin/setup-local.bat`, `start-api.bat`, `alfafln-frontend/start-local.bat`.
