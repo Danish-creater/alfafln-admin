@@ -95,3 +95,6 @@
 - Accounts: State / District / Block / Cluster / School in separate columns; mobile under the name; actions = Edit + ⋯ menu (Reset password, Suspend, Delete).
 - Masters lists: place levels in their own columns (Blocks, Clusters, Schools).
 - Alignment: filter bars and form fields line up even when some show a hint; table cells centred; full-width filters on phones.
+
+## 2026-12-10 — v0.4.9 · School import that finishes
+- Import schools (CSV) retries a batch up to 4 times when the free server is slow or waking up, remembers how far it got, and continues from there when the same file is chosen again.
