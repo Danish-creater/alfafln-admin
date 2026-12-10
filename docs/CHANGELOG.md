@@ -102,3 +102,10 @@
 ## 2026-12-10 — v0.4.10 · Import never blocked by a hand-made state
 - Live fix: a hand-made, deactivated state "uttarpradesh" held the code UP, so every import batch with an Uttar Pradesh row failed (Uttar Pradesh, Odisha, Ladakh, Rajasthan, Uttarakhand, Andhra Pradesh and part of Himachal were missing). It was renamed to "Uttar Pradesh" and switched on.
 - The school import now takes the next free state code (e.g. UP2) instead of failing when a code is already used.
+
+## 2026-12-10 — v0.4.11 · Admin menu across the top
+- The admin panel's side rail is gone. The menu now runs across the top: **Reports · Accounts · Places ▾ · Teaching content ▾ · Settings ▾**, with the language button and a name button (My account, Sign out) on the right. Pages use the full width.
+- Places = States, Districts, Blocks, Clusters, Schools (each officer still sees only these; a principal gets a plain Schools link). Teaching content (super admin only) = the 11 content lists. Settings = Programmes, Subjects, Academic years (super admin) and My account.
+- Dropdowns open on click, close on outside click, Escape or moving to another page; the group is highlighted when you are inside it. On screens up to 1180 px the single links show only their icons; on phones (≤ 900 px) a ☰ button opens a drawer with every group listed under a heading.
+- Places and Settings lists: Deactivate/Delete moved into the ⋯ menu next to Edit, the same as on Accounts.
+
