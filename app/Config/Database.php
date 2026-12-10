@@ -206,6 +206,15 @@ class Database extends Config
         $ssl = getenv('DB_SSL');
         if ($ssl !== false && ! in_array(strtolower($ssl), ['', '0', 'false', 'no'], true)) {
             $ca = (string) getenv('DB_SSL_CA_FILE');
+            if ($ca === '' || ! is_file($ca)) {
+                // no provider CA given: the system's trusted certificates (TiDB Cloud uses a public CA)
+                foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem'] as $sys) {
+                    if (is_file($sys)) {
+                        $ca = $sys;
+                        break;
+                    }
+                }
+            }
             $this->default['encrypt'] = $ca !== '' && is_file($ca)
                 ? ['ssl_ca' => $ca, 'ssl_verify' => true]
                 : ['ssl_verify' => false];

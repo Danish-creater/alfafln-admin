@@ -73,3 +73,7 @@
 ## 2026-12-10 — v0.4.4 · Free live: Render + TiDB Cloud
 - Database setup works on TiDB Cloud's free MySQL-compatible database (the unused school-name full-text index is skipped there; MySQL unchanged).
 - Render settings and docs/07 guide switched to TiDB Cloud (Aiven kept as the paid alternative).
+
+## 2026-12-10 — v0.4.5 · Database TLS like the mysql client
+- Hosted databases without their own CA (TiDB Cloud) are now reached with a verified TLS connection using the system's trusted certificates (the API image installs them).
+- The start log shows the TLS mode, user and password length (never the password) to make sign-in problems easy to spot.
