@@ -46,6 +46,8 @@ class InitialSchema extends Migration
     /** Split on semicolons that end a statement, after removing -- comments. */
     private function statements(string $sql): array
     {
+        // Windows checkouts (core.autocrlf) give CRLF line endings: normalise them so ";\n" still splits.
+        $sql = str_replace("\r\n", "\n", $sql);
         $lines = array_map(static fn (string $l) => preg_replace('/--.*$/', '', $l), explode("\n", $sql));
 
         return array_values(array_filter(
