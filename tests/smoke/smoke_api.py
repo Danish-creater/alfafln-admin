@@ -159,6 +159,12 @@ call("PUT", "/me/app-state", {"set": {"alfa26_lv": json.dumps({"hin": {"t": [Tru
 _, ov2 = call("GET", "/reports/overview", token=tok["principal"], expect=200)
 check("a level taught and sent home is a star", ov2["data"]["totals"]["stars"] >= 1)
 
+# school list import from the admin (v0.4.8)
+_, im = call("POST", "/masters/schools/import", {"rows": [{"state": "ZZ Smoke State", "district": "ZZ Smoke District", "block": "ZZ Smoke Block", "cluster": "", "school_name": "ZZ Smoke Imported School", "udise_code": ""}]}, token=sa, expect=200)
+check("import adds state, district, block and school", im["data"]["schools_new"] + im["data"]["schools_updated"] == 1)
+call("POST", "/masters/schools/import", {"rows": [{"state": "x"}]}, token=sa, expect=422)
+call("POST", "/masters/schools/import", {"rows": []}, token=tok["teacher"], expect=403)
+
 # clean up
 for uid in list(ids.values()) + [t2["data"]["id"]]:
     call("DELETE", f"/users/{uid}", token=sa, expect=200)

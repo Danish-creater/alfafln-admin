@@ -5,6 +5,7 @@ namespace App\Controllers\Api\V1\Masters;
 use App\Controllers\Api\MasterController;
 use App\Libraries\ApiException;
 use App\Services\Hierarchy;
+use App\Services\SchoolImporter;
 use CodeIgniter\Database\BaseBuilder;
 
 class Schools extends MasterController
@@ -56,5 +57,29 @@ class Schools extends MasterController
         }
 
         return $data;
+    }
+
+    /**
+     * POST /masters/schools/import {rows: [{state, district, block, cluster, school_name, udise_code, …}]}
+     * The admin's "Import schools": the browser reads the CSV and sends it in batches (≤ 1000 rows).
+     */
+    public function import()
+    {
+        return $this->handle(function () {
+            $rows = $this->body()['rows'] ?? null;
+            if (! is_array($rows) || count($rows) > 1000) {
+                throw new ApiException('VALIDATION', 'rows must be a list of at most 1000 schools', 422);
+            }
+            if ($rows && ($missing = array_diff(SchoolImporter::REQUIRED, array_keys((array) $rows[0])))) {
+                throw new ApiException('VALIDATION', 'Missing columns: ' . implode(', ', $missing), 422);
+            }
+            $db  = db_connect();
+            $imp = new SchoolImporter($db);
+            $db->transStart();
+            $imp->importRows(array_map(static fn ($r) => array_map('strval', (array) $r), $rows));
+            $db->transComplete();
+
+            return $this->ok($imp->stats);
+        });
     }
 }

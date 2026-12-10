@@ -17,6 +17,7 @@ Auth header: `Authorization: Bearer <access token>`. Lists are paged with `?page
 | **Masters** ✅ | `GET/POST /masters/{states,districts,blocks,clusters,schools,programmes,subjects,academic-years}` | list (`?q=&page=&per_page=&active=` + parent filters) / create | 1 |
 | | `GET/PUT/DELETE /masters/{res}/{id}` | one / update / deactivate (`?hard=1` deletes when unused) — writes superadmin only | 1 |
 | | `GET /lookups/{states,districts,blocks,clusters,schools,programmes,subjects}?parent_id=&q=` | id/name lists for dropdowns, scoped | 1 |
+| | `POST /masters/schools/import` ✅ | `{rows:[{state, district, block, cluster, school_name, udise_code, …}]}` (≤1000 a call) — the admin's "Import schools (CSV)"; same rules as `schools:import` (Services/SchoolImporter) | 1d |
 | **Reports** ✅ | `GET /reports/overview?level=&id=&days=` | totals for an area + one row per unit below (state → … → school → teachers); live counts of lessons, sends, practice (% correct), quizzes, stars, attendance | 1 |
 | | `GET /reports/learning?level=&id=&days=` ✅ | per subject: levels taught / sent home / starred / quiz passed, practice per game (rounds, % correct, first try, top level), teacher quizzes; at school level one row per child | 1d |
 | **Engine** ✅ | `GET /me/app-state` · `PUT /me/app-state` | teaching-engine storage per user (`{set:{key:value}, del:[key]}`) | 1c |

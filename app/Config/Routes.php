@@ -51,6 +51,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     // --- masters: everyone in staff can read their area; only superadmin writes ---
     $masters = ['states' => 'States', 'districts' => 'Districts', 'blocks' => 'Blocks', 'clusters' => 'Clusters',
         'schools' => 'Schools', 'programmes' => 'Programmes', 'subjects' => 'Subjects', 'academic-years' => 'AcademicYears'];
+    $r->post('masters/schools/import', 'Masters\\Schools::import', ['filter' => 'jwt:superadmin']);
     foreach ($masters as $path => $ctl) {
         $c = 'Masters\\' . $ctl;
         $r->get("masters/{$path}", "{$c}::index", ['filter' => 'jwt:' . $staff]);
