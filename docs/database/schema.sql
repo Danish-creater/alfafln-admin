@@ -73,7 +73,7 @@ CREATE TABLE programmes (
 
 CREATE TABLE schools (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  udise_code       VARCHAR(20)  NULL UNIQUE,        -- 372 source rows have none
+  udise_code       VARCHAR(20)  NULL UNIQUE,        -- 11-digit UDISE, or a temporary ALfA code 'S-…' until the UDISE is known
   name             VARCHAR(255) NOT NULL,
   state_id         BIGINT UNSIGNED NOT NULL,
   district_id      BIGINT UNSIGNED NOT NULL,

@@ -14,6 +14,8 @@ Auth header: `Authorization: Bearer <access token>`. Lists are paged with `?page
 | | `GET /users?role=&q=&status=&state_id…school_id=&default_password=1` · `GET /users/{id}` | accounts in the caller's area | 1 |
 | | `POST /users` · `PUT /users/{id}` · `DELETE /users/{id}` | create (default password) / edit / remove | 1 |
 | | `POST /users/{id}/reset-password` | back to the default password | 1 |
+| | `POST /users/import {rows:[{name, mobile, school_code, role?, email?}], status?}` | super admin: teacher/principal logins in batches (≤1000), placed at the school with that UDISE or temporary code; created **switched off**; existing mobiles left alone → `{created, existing, no_school, invalid}` | 1 |
+| | `POST /users/bulk-status {status, role?, state_id…school_id}` | switch on/off every account you manage that matches; needs a district or school (super admin: or a state) → `{changed}` | 1 |
 | **Masters** ✅ | `GET/POST /masters/{states,districts,blocks,clusters,schools,programmes,subjects,academic-years}` | list (`?q=&page=&per_page=&active=` + parent filters) / create | 1 |
 | | `GET/PUT/DELETE /masters/{res}/{id}` | one / update / deactivate (`?hard=1` deletes when unused) — writes superadmin only | 1 |
 | | `GET /lookups/{states,districts,blocks,clusters,schools,programmes,subjects}?parent_id=&q=` | id/name lists for dropdowns, scoped | 1 |

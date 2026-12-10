@@ -109,3 +109,9 @@
 - Dropdowns open on click, close on outside click, Escape or moving to another page; the group is highlighted when you are inside it. On screens up to 1180 px the single links show only their icons; on phones (≤ 900 px) a ☰ button opens a drawer with every group listed under a heading.
 - Places and Settings lists: Deactivate/Delete moved into the ⋯ menu next to Edit, the same as on Accounts.
 
+## 2026-12-10 — v0.4.12 · Load the integrated master database (schools + teachers)
+- `ALfA_Integrated_Master_Database.xlsx` converted by `tools/master/prep.py` (admin repo) into `schools-master.csv` (36,649 schools: 28,375 with UDISE, 8,274 with a temporary code `S-…`) and `teachers-master.csv` (39,176 logins: 34,906 teachers, 4,270 principals; 791 with email). `teachers-not-loaded.csv` lists 8,686 records without a login: 4,332 no usable mobile (missing/masked/format), 4,269 mobile already used by another record, 85 not linked to a school.
+- School import keeps temporary codes `S-…`; a school loaded earlier without any code picks up its temporary code instead of being added twice. School edit accepts a UDISE or a temporary code.
+- Accounts: **Import teachers (CSV)** (super admin; batches of 500, retries, resume), new **Sign-in** filter (switched on / off) and **Switch on N** for all switched-off accounts shown in one district or school (`POST /users/import`, `POST /users/bulk-status`). Switched-off chip reads "Switched off".
+- Tested locally with the full files: 8,818 schools added, 27,831 updated, 37 blocks added; 39,176 accounts created; a second run changes nothing (36,649 updated, 39,176 existing). Smoke test extended (temporary code, teacher import, switch on) — all passed.
+

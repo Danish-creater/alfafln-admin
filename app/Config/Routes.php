@@ -36,6 +36,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $r->get('content', 'Content::index');
     });
 
+    $r->post('users/import', 'Users::import', ['filter' => 'jwt:superadmin']);
+
     // --- accounts: superadmin, officers, principals, teachers (each manages lower roles in their area) ---
     $r->group('users', ['filter' => 'jwt:' . $writers], static function (RouteCollection $r) {
         $r->get('roles', 'Users::roles');
@@ -46,6 +48,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $r->patch('(:num)', 'Users::update/$1');
         $r->delete('(:num)', 'Users::delete/$1');
         $r->post('(:num)/reset-password', 'Users::resetPassword/$1');
+        $r->post('bulk-status', 'Users::bulkStatus');
     });
 
     // --- masters: everyone in staff can read their area; only superadmin writes ---

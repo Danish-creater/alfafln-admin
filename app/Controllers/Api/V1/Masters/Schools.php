@@ -14,7 +14,7 @@ class Schools extends MasterController
     protected array $writable = ['udise_code', 'name', 'state_id', 'district_id', 'block_id', 'cluster_id', 'programme_id',
         'geography_label', 'school_type', 'head_teacher', 'teachers_count', 'students_count', 'note', 'is_active'];
     protected array $rules = [
-        'udise_code'     => 'permit_empty|numeric|exact_length[11]',
+        'udise_code'     => 'permit_empty|regex_match[/^(\d{11}|S-[0-9A-F]{6,18})$/]',
         'name'           => 'required|min_length[2]|max_length[255]',
         'district_id'    => 'permit_empty|is_natural_no_zero',
         'block_id'       => 'permit_empty|is_natural_no_zero',

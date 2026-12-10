@@ -37,7 +37,7 @@ Phases are ordered so that each one ends with something a teacher can use on a r
 - [x] Progress report with drill-down to teachers; hierarchy-scoped lookups
 - [x] React console (Hindi / English) for superadmin, officers, principals; teacher and family landing pages
 - [x] API smoke test (60+ checks) and browser test of every role; GitHub Actions for both repos; Amplify + Nginx + deploy script
-- [ ] CSV bulk import of accounts
+- [x] CSV bulk import of accounts (teachers + principals, switched off; switch on by district) — v0.4.12
 
 ## Phase 1d — Dynamic content and learning records (v0.4.0) ✅
 - [x] Teaching content in the database (books, levels, page notes, activities, demo lines, games, quizzes, ALfA House, lines) — `GET /content`, engine overlay

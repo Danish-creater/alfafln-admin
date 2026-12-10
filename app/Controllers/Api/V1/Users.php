@@ -8,6 +8,7 @@ use App\Libraries\AuthContext;
 use App\Libraries\Roles;
 use App\Services\AuthService;
 use App\Services\Hierarchy;
+use App\Services\SchoolImporter;
 use App\Services\UserPresenter;
 use CodeIgniter\Database\BaseBuilder;
 use Config\Alfa;
@@ -118,6 +119,111 @@ class Users extends BaseApi
             $db->transComplete();
 
             return $this->created(UserPresenter::row($this->find($id)) + ['initial_password' => config(Alfa::class)->defaultPassword]);
+        });
+    }
+
+    /**
+     * POST /users/import {rows: [{name, mobile, email?, role: teacher|principal, school_code}], status?: active|suspended}
+     * Super admin only; the admin sends a CSV in batches of up to 1000. Each account is placed at the school whose
+     * UDISE (or temporary code) is school_code, with that school's state/district/block/cluster. New accounts get the
+     * default password. A mobile that is already an account is left alone (counted as "existing").
+     */
+    public function import()
+    {
+        return $this->handle(function () {
+            $rows = $this->body()['rows'] ?? null;
+            if (! is_array($rows) || count($rows) > 1000) {
+                throw new ApiException('VALIDATION', 'Send rows (at most 1000 at a time)', 422);
+            }
+            $status = ($this->body()['status'] ?? 'suspended') === 'active' ? 'active' : 'suspended';
+            $stats  = ['created' => 0, 'existing' => 0, 'no_school' => 0, 'invalid' => 0];
+            $db     = db_connect();
+
+            $clean = [];
+            foreach ($rows as $r) {
+                $mobile = AuthService::normaliseMobile((string) ($r['mobile'] ?? ''));
+                $code   = SchoolImporter::code((string) ($r['school_code'] ?? ''));
+                $role   = ($r['role'] ?? 'teacher') === 'principal' ? Roles::PRINCIPAL : Roles::TEACHER;
+                if (! preg_match('/^[6-9]\d{9}$/', $mobile) || ! $code) {
+                    $stats['invalid']++;
+
+                    continue;
+                }
+                $clean[$mobile] = ['mobile' => $mobile, 'code' => $code, 'role' => $role,
+                    'name' => mb_substr(trim((string) ($r['name'] ?? '')) ?: 'Teacher', 0, 160),
+                    'email' => filter_var(trim((string) ($r['email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null];
+            }
+            if (! $clean) {
+                return $this->ok($stats);
+            }
+            $taken = array_column($db->table('users')->select('mobile')->whereIn('mobile', array_keys($clean))->get()->getResultArray(), 'mobile');
+            $schools = [];
+            foreach ($db->table('schools')->select('id, udise_code, state_id, district_id, block_id, cluster_id')
+                ->whereIn('udise_code', array_unique(array_column($clean, 'code')))->get()->getResultArray() as $s) {
+                $schools[$s['udise_code']] = $s;
+            }
+
+            $now  = date('Y-m-d H:i:s');
+            $hash = AuthService::hash(config(Alfa::class)->defaultPassword);
+            $ins  = [];
+            foreach ($clean as $r) {
+                if (in_array($r['mobile'], $taken, true)) {
+                    $stats['existing']++;
+
+                    continue;
+                }
+                $s = $schools[$r['code']] ?? null;
+                if (! $s) {
+                    $stats['no_school']++;
+
+                    continue;
+                }
+                $ins[] = ['uuid' => $this->uuid(), 'role' => $r['role'], 'name' => $r['name'], 'mobile' => $r['mobile'],
+                    'email' => $r['email'], 'password_hash' => $hash, 'preferred_lang' => 'hi', 'status' => $status,
+                    'state_id' => $s['state_id'], 'district_id' => $s['district_id'], 'block_id' => $s['block_id'],
+                    'cluster_id' => $s['cluster_id'], 'school_id' => $s['id'], 'created_by' => $this->user()['id'], 'created_at' => $now];
+            }
+            foreach (array_chunk($ins, 200) as $chunk) {
+                $db->table('users')->insertBatch($chunk);
+            }
+            $stats['created'] = count($ins);
+
+            return $this->ok($stats);
+        });
+    }
+
+    /**
+     * POST /users/bulk-status {status: active|suspended, role?, state_id?, district_id?, block_id?, cluster_id?, school_id?}
+     * Switches on (or off) every account you can manage that matches the filters, e.g. all teachers of one district
+     * after an import. At least a district (or a school) must be chosen so a whole state is never switched by accident;
+     * the super admin may also use a state. Your own account is never changed.
+     */
+    public function bulkStatus()
+    {
+        return $this->handle(function () {
+            $in     = $this->body();
+            $status = $in['status'] ?? '';
+            if (! in_array($status, ['active', 'suspended'], true)) {
+                throw new ApiException('VALIDATION', 'status must be active or suspended', 422);
+            }
+            $isSuper = $this->user()['role'] === Roles::SUPERADMIN;
+            if (empty($in['district_id']) && empty($in['school_id']) && ! ($isSuper && ! empty($in['state_id']))) {
+                throw new ApiException('VALIDATION', 'Choose a district first', 422, ['district_id' => 'Required']);
+            }
+            $roles = array_intersect(explode(',', (string) ($in['role'] ?? '')), $this->manageableRoles()) ?: $this->manageableRoles();
+            $b     = db_connect()->table('users')->where('deleted_at', null)->whereIn('role', $roles)
+                ->where('status !=', $status)->where('id !=', $this->user()['id']);
+            foreach (AuthContext::chain() as $col => $id) {
+                $b->where($col, $id);
+            }
+            foreach (Hierarchy::LEVELS as $col) {
+                if (! empty($in[$col])) {
+                    $b->where($col, (int) $in[$col]);
+                }
+            }
+            $b->update(['status' => $status, 'updated_at' => date('Y-m-d H:i:s')]);
+
+            return $this->ok(['changed' => db_connect()->affectedRows()]);
         });
     }
 

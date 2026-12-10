@@ -165,6 +165,22 @@ check("import adds state, district, block and school", im["data"]["schools_new"]
 call("POST", "/masters/schools/import", {"rows": [{"state": "x"}]}, token=sa, expect=422)
 call("POST", "/masters/schools/import", {"rows": []}, token=tok["teacher"], expect=403)
 
+# temporary school code + teacher import + switch on together (v0.4.12)
+_, im = call("POST", "/masters/schools/import", {"rows": [{"state": "ZZ Smoke State", "district": "ZZ Smoke District", "block": "ZZ Smoke Block", "cluster": "", "school_name": "ZZ Smoke Temp School", "udise_code": "S-ABCDEF123456"}]}, token=sa, expect=200)
+check("school with a temporary code is kept", im["data"]["schools_new"] + im["data"]["schools_updated"] == 1)
+_, ti = call("POST", "/users/import", {"rows": [{"name": "ZZ Smoke Imported", "mobile": "6999000111", "school_code": "S-ABCDEF123456"}, {"name": "bad", "mobile": "12", "school_code": "x"}, {"name": "nowhere", "mobile": "6999000112", "school_code": "S-000000000000"}]}, token=sa, expect=200)
+check("teacher import: created or existing, bad row, unknown school", ti["data"]["created"] + ti["data"]["existing"] == 1 and ti["data"]["invalid"] == 1 and ti["data"]["no_school"] == 1)
+call("POST", "/users/import", {"rows": []}, token=tok["teacher"], expect=403)
+_, lg = call("POST", "/auth/login", {"mobile": "6999000111", "password": "alfafln"}, expect=None)
+check("imported teacher starts switched off (or was removed)", lg.get("error") is not None)
+call("POST", "/users/bulk-status", {"status": "active"}, token=sa, expect=422)
+_, found = call("GET", "/users?q=6999000111", token=sa, expect=200)
+if found["data"]:
+    imp = found["data"][0]
+    _, bs = call("POST", "/users/bulk-status", {"status": "active", "school_id": imp["school_id"]}, token=sa, expect=200)
+    check("switch on by school", bs["data"]["changed"] >= 1)
+    call("DELETE", f"/users/{imp['id']}", token=sa, expect=200)
+
 # clean up
 for uid in list(ids.values()) + [t2["data"]["id"]]:
     call("DELETE", f"/users/{uid}", token=sa, expect=200)

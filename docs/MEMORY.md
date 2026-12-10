@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-10 · v0.4.11 (admin menu across the top)_
+_Last updated: 2026-12-10 · v0.4.12 (master database: schools + teachers import)_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -27,6 +27,7 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - **Design = prototype 3.4 terracotta theme** (decision #21); teacher/student/sign-in screens ARE the prototype (decision #22): `#b8542b` primary, `#faf5ee` paper, `#2b2119` ink, Noto Sans Devanagari, pill buttons, blobs, Tina-Toto bubble, photo-wall sign-in. Never introduce the old green as the main colour (green `#2e8b57` only for success / children's practice). Compare new screens against the prototype before shipping.
 - **Dates: always dd-mm-yyyy for users** (dd-mm-yyyy hh:mm for times) — screens, reports, CSV/Excel exports, PDFs, certificates, WhatsApp/SMS text. API + DB stay ISO `yyyy-mm-dd`. Front end: `src/lib/date.ts` (`fmtDate`, `fmtDateTime`, `parseDate`); back end: format with `date('d-m-Y')` only when the server itself writes user-facing text (PDFs, messages, exports). Decision #20.
 - API: `/api/v1`, envelope `{data, meta, error}`, JWT bearer (15 min) + rotating refresh token (30 days). Route filter `jwt:<roles>`; area limits via `AuthContext::chain()`; `Hierarchy::resolve()` fills a chain from its lowest level.
+- **Master database load** (v0.4.12, decision #28): `tools/master/prep.py <xlsx> <outdir>` → `schools-master.csv` (Places → Schools → Import) then `teachers-master.csv` (Accounts → Import teachers). Order matters: schools first. Teachers arrive **switched off**; Accounts → Sign-in: Switched off → pick a district → Switch on N. Temporary school code = `S-` + hex ALfA school id (`SchoolImporter::code()`); replace with the real UDISE in Edit. Workbook has head-teacher names and mobiles: never commit it or the CSVs.
 - **Admin menu = top bar with dropdowns** (v0.4.11, decision #27): `src/layouts/Console.tsx` builds `top` links (Reports, Accounts, principal's Schools) and `groups` (Places, Teaching content, Settings); phones get the same groups in a drawer. Add new admin pages to a group there, not as a new top link. Row actions in lists = Edit + ⋯ `RowMenu`.
 - Masters: one generic `MasterController`; each master is a small subclass (table, fields, rules, joins, scope map).
 - DB: `docs/database/schema.sql` is the source. First migration loads the frozen copy `app/Database/Schema/schema_v0.2.0.sql`; every later change = new incremental migration + edit schema.sql + bump version + `python3 tools/er/build_er.py` + republish ER page (artifact slug `a1485b5d-ab7f-4caa-8980-f38592608c3b`, https://claude.ai/artifact/Lv7yw1zfmeNoBKLEJmqhm4).

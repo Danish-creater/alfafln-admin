@@ -387,7 +387,7 @@
      "name": "udise_code",
      "type": "varchar(20)",
      "null": true,
-     "note": "372 source rows have none",
+     "note": "11-digit UDISE, or a temporary ALfA code 'S-…' until the UDISE is known",
      "pk": false,
      "uq": true
     },

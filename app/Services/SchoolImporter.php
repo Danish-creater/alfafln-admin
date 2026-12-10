@@ -63,7 +63,7 @@ class SchoolImporter
         }
 
         // one query for the UDISE codes of this batch that already exist
-        $codes = array_values(array_filter(array_map(static fn ($r) => preg_replace('/\D/', '', $r['udise_code'] ?? '') ?: null, $clean)));
+        $codes = array_values(array_filter(array_map(static fn ($r) => self::code($r['udise_code'] ?? ''), $clean)));
         $have  = [];
         if ($codes) {
             foreach ($this->db->table('schools')->select('id, udise_code')->whereIn('udise_code', array_unique($codes))->get()->getResultArray() as $x) {
@@ -85,7 +85,7 @@ class SchoolImporter
                 $progId = $this->upsert('programmes', ['code' => $code], ['name' => $r['programme']]);
             }
 
-            $udise = preg_replace('/\D/', '', $r['udise_code'] ?? '') ?: null;
+            $udise = self::code($r['udise_code'] ?? '');
             $note  = $r['note'] ?? '';
             if ($udise !== null && isset($this->seenUdise[$udise])) {
                 // same UDISE twice in the source: keep the school, drop the code, flag it for the admin
@@ -115,6 +115,15 @@ class SchoolImporter
             $existingId = null;
             if ($udise !== null) {
                 $existingId = $have[$udise] ?? null;
+                if (! $existingId && self::isTemporary($udise)) {
+                    // a school loaded earlier without any code gets its temporary code now
+                    $e = $this->db->table('schools')->select('id')->where(['name' => $data['name'], 'district_id' => $districtId])
+                        ->where('block_id', $blockId)->where('udise_code', null)->get()->getRowArray();
+                    if ($e) {
+                        $existingId          = (int) $e['id'];
+                        $data['udise_code'] = $udise;
+                    }
+                }
             } else {
                 $e = $this->db->table('schools')->select('id')->where(['name' => $data['name'], 'district_id' => $districtId])
                     ->where('block_id', $blockId)->where('udise_code', null)->get()->getRowArray();
@@ -131,6 +140,25 @@ class SchoolImporter
         foreach (array_chunk($inserts, 200) as $chunk) {
             $this->db->table('schools')->insertBatch($chunk);
         }
+    }
+
+    /**
+     * A school's code: the 11-digit UDISE (digits only), or a temporary ALfA school id such as
+     * "S-F3E41BFFD31DCB" for schools whose UDISE is not known yet (replace it in Edit once known).
+     */
+    public static function code(string $raw): ?string
+    {
+        $raw = strtoupper(trim($raw));
+        if (self::isTemporary($raw)) {
+            return $raw;
+        }
+
+        return preg_replace('/\D/', '', $raw) ?: null;
+    }
+
+    public static function isTemporary(string $code): bool
+    {
+        return (bool) preg_match('/^S-[0-9A-F]{6,18}$/', $code);
     }
 
     /** Find a row by its natural key, or insert it; cached per run. */
