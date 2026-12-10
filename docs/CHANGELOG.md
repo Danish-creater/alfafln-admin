@@ -80,3 +80,6 @@
 
 ## 2026-12-10 — v0.4.6 · One live address for everyone
 - The Render website passes `/api/*` on to the API, so students, teachers, principals, officers and the admin all use one address; nothing to fill in when creating the website.
+
+## 2026-12-10 — v0.4.7 · Demo logins anywhere
+- `php spark demo:accounts`: creates one login per role (officers, principal, teacher, parent/student with a child) at a Vidisha school, password `alfafln`; re-runnable. On Render set `DEMO_ACCOUNTS=true` to create them on start.

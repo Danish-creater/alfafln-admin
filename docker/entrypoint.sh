@@ -55,6 +55,10 @@ if [ -n "$SCHOOLS_CSV_URL" ] && [ "${SCHOOLS:-0}" = "0" ]; then
   rm -f /tmp/schools.csv
 fi
 
+if [ "${DEMO_ACCOUNTS:-false}" = "true" ]; then
+  php spark demo:accounts || echo "   demo accounts not created"
+fi
+
 chown -R www-data:www-data writable
 sed -i "s/^Listen .*/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:[0-9]*>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
