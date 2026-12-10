@@ -69,3 +69,7 @@
 - `share-app.bat`: other PCs on the same network open the laptop's address; with `cloudflared.exe` a free https link works from anywhere while the laptop is on.
 - The website can reach the API through itself (`/api/v1` → port 8080), so only one port is shared.
 - Render + Aiven paused: Aiven offered no free MySQL for this account.
+
+## 2026-12-10 — v0.4.4 · Free live: Render + TiDB Cloud
+- Database setup works on TiDB Cloud's free MySQL-compatible database (the unused school-name full-text index is skipped there; MySQL unchanged).
+- Render settings and docs/07 guide switched to TiDB Cloud (Aiven kept as the paid alternative).

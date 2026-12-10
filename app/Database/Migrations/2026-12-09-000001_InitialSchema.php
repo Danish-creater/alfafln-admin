@@ -21,6 +21,13 @@ class InitialSchema extends Migration
             throw new RuntimeException('Schema snapshot missing: ' . self::SNAPSHOT);
         }
 
+        // TiDB (MySQL-compatible, used for the free hosted pilot) has no FULLTEXT indexes; nothing
+        // queries the one on school names, so it is left out there.
+        $version = (string) ($this->db->query('SELECT VERSION() AS v')->getRowArray()['v'] ?? '');
+        if (stripos($version, 'tidb') !== false) {
+            $sql = (string) preg_replace('/^\s*FULLTEXT KEY[^\n]*\n/mi', '', $sql);
+        }
+
         foreach ($this->statements($sql) as $statement) {
             $this->db->query($statement);
         }

@@ -9,27 +9,23 @@ For reviews and demos, before any cloud hosting. The laptop runs everything; oth
 Anyone with the link reaches the sign-in page, and accounts still use the default password `alfafln`: share the link only with reviewers and close the windows afterwards.
 
 
-## Render + Aiven (free pilot) — current choice, decided 2026-12-10
+## Render + TiDB Cloud (free live pilot) — current choice, decided 2026-12-10
 | Part | Where | Plan |
 |---|---|---|
-| Website (React + teaching engine) | Render **Static Site** `alfafln-web` (from `alfafln-frontend/render.yaml`) | free |
-| API (CodeIgniter, Docker: `Dockerfile` + `docker/entrypoint.sh`) | Render **Web Service** `alfafln-api`, Singapore (from `alfafln-admin/render.yaml`) | free — sleeps after ~15 min idle; first request then takes up to a minute |
-| Database | **Aiven for MySQL**, free plan (Render has no MySQL) | free |
-The API container sets itself up on every start: writes `.env` from its environment variables, waits for MySQL, creates the database, migrates (tables + teaching content), seeds base data, creates the super admin, and imports schools once from `SCHOOLS_CSV_URL`. Render's free plan has no shell, so nothing has to be typed on the server.
-Free plans and their limits change; check Render's and Aiven's pricing pages before relying on them. Upgrade the API to a paid instance before daily use by teachers.
+| Website (React + teaching engine) | Render **Static Site** `alfafln-web` (`alfafln-frontend/render.yaml`) | free |
+| API (CodeIgniter, Docker: `Dockerfile` + `docker/entrypoint.sh`) | Render **Web Service** `alfafln-api`, Singapore (`alfafln-admin/render.yaml`) | free — sleeps after ~15 min idle; the first visit then takes up to a minute |
+| Database | **TiDB Cloud** free cluster (MySQL-compatible; Aiven had no free MySQL for this account) | free |
+The API sets itself up on every start: writes `.env` from its environment variables, waits for the database, creates it, migrates (tables + teaching content), seeds, creates the super admin, imports schools once from `SCHOOLS_CSV_URL`. On TiDB the unused FULLTEXT index on school names is skipped (InitialSchema). Not yet tried against TiDB from Claude's workspace (no network to it): if the first start fails, read the Render log.
+Free plans change; check Render's and TiDB Cloud's pages. Upgrade before daily use by teachers.
 
 ### Steps (the owner clicks; Claude prepared the files)
-1. **Code where Render can read it.** Render needs GitHub access to the repos. If the GETI-EDU org cannot approve Render yet:
-   on github.com create two **empty private** repos in your own account, `alfafln-admin` and `alfafln-frontend`; then in `Documents\alfafln` run `apply-update.bat` and `push-to-my-github.bat <your-github-username>`. From then on `apply-update.bat` updates both copies.
-2. **Database (Aiven).** console.aiven.io → sign up → *Create service* → **MySQL** → **Free plan** → closest region offered → *Create*. When it is running, from its *Overview* copy **Host, Port, User (avnadmin), Password**, and download/open the **CA certificate** (copy its whole text).
-3. **School list link.** Upload `schools.csv` to Google Drive → *Share → Anyone with the link* → copy the file id from the link (`/d/<ID>/`) and make `https://drive.google.com/uc?export=download&id=<ID>`. It is used once; **turn sharing off** after the first start (the list holds head-teacher names).
-4. **API (Render).** dashboard.render.com → sign up with GitHub (allow access to the repos) → *New → Blueprint* → repo `alfafln-admin` → fill in:
-   `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_CA` (paste the certificate), `SUPERADMIN_MOBILE` (e.g. 9000000001), `SCHOOLS_CSV_URL`,
-   `APP_URL` = `https://alfafln-api.onrender.com/`, `CORS_ORIGINS` = `https://alfafln-web.onrender.com` → *Apply*. The first build takes ~5–10 min; the log ends with `API listening on port …`.
-   Check `https://alfafln-api.onrender.com/api/v1/health`. (If Render gave the service a different address, use that one everywhere below.)
-5. **Website (Render).** *New → Blueprint* → repo `alfafln-frontend` → `VITE_API_BASE_URL` = `https://alfafln-api.onrender.com/api/v1` → *Apply*.
-   If the website's address is not `https://alfafln-web.onrender.com`, put the real one in the API's `CORS_ORIGINS` (*alfafln-api → Environment → Save*; it restarts).
-6. **Try it.** Open the website → sign in with the super admin mobile and `alfafln`. Remove `SCHOOLS_CSV_URL` from the API's environment and turn off the Drive sharing.
+1. **Code where Render can read it** — done: `Danish-creater/alfafln-admin` and `Danish-creater/alfafln-frontend` (`push-to-my-github.bat`; `apply-update.bat` keeps them updated).
+2. **Database (TiDB Cloud).** tidbcloud.com → sign up → create a cluster on the **free** plan (shown as *Starter*/*Serverless*), cloud **AWS**, region **Singapore** (or Mumbai if offered) → *Create*. Open it → **Connect** → *Connect with: General* → **Generate password** → copy **HOST, PORT (4000), USERNAME (looks like `abc123.root`), PASSWORD** to Notepad.
+3. **School list link.** Upload `schools.csv` to Google Drive → *Share → Anyone with the link* → take the id from `/d/<ID>/` → `https://drive.google.com/uc?export=download&id=<ID>`. Turn sharing off after the first start (head-teacher names).
+4. **API (Render).** dashboard.render.com → *New → Blueprint* → `Danish-creater/alfafln-admin` → fill in `DB_HOST`, `DB_PORT` = 4000, `DB_USER`, `DB_PASSWORD`, leave `DB_SSL_CA` empty, `SUPERADMIN_MOBILE` = 9000000001, `SCHOOLS_CSV_URL`, `APP_URL` = `https://alfafln-api.onrender.com/`, `CORS_ORIGINS` = `https://alfafln-web.onrender.com` → *Apply*. First build ≈5–10 min; the log ends with `API listening on port …`. Check `https://alfafln-api.onrender.com/api/v1/health` shows `"database": true`.
+5. **Website (Render).** *New → Blueprint* → `Danish-creater/alfafln-frontend` → `VITE_API_BASE_URL` = `https://alfafln-api.onrender.com/api/v1` → *Apply*. If Render named either service differently, use the real addresses (and fix `CORS_ORIGINS` on the API).
+6. **Share.** Send viewers the website address. Sign in as the super admin (9000000001 / alfafln), create accounts for viewers or share demo logins. Remove `SCHOOLS_CSV_URL` from the API afterwards.
+(Aiven instead of TiDB: same steps with Aiven's Host/Port/User/Password and its CA certificate in `DB_SSL_CA`; Aiven's Developer plan is about $5/month.)
 
 ### Updating
 Push to the repo Render watches (`apply-update.bat` does it) → Render rebuilds both by itself; the API migrates on start.
