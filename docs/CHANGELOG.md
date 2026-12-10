@@ -77,3 +77,6 @@
 ## 2026-12-10 — v0.4.5 · Database TLS like the mysql client
 - Hosted databases without their own CA (TiDB Cloud) are now reached with a verified TLS connection using the system's trusted certificates (the API image installs them).
 - The start log shows the TLS mode, user and password length (never the password) to make sign-in problems easy to spot.
+
+## 2026-12-10 — v0.4.6 · One live address for everyone
+- The Render website passes `/api/*` on to the API, so students, teachers, principals, officers and the admin all use one address; nothing to fill in when creating the website.

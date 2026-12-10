@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-10 · v0.4.5 (TLS verify for TiDB)_
+_Last updated: 2026-12-10 · v0.4.6 (one live address)_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -47,6 +47,7 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - Next: push; AWS staging (EC2, RDS, buckets, Amplify); CSV bulk import of accounts; Phase 1b teacher onboarding; then Phase 2 (books, reader, today's class).
 
 ## Gotchas
+- Owner wants ONE live address for every role (2026-12-10): the Render static site rewrites `/api/*` to the API service and builds with `VITE_API_BASE_URL=/api/v1`. Keep the owner's own changes (Render settings, data, content edits) — never reset them.
 - On the owner's laptop both repos need `git config core.filemode false` (set 2026-12-10): otherwise executable bits (spark, *.sh) show as local changes and `git am` refuses patches. Never fix that with `git add --renormalize` (it commits mode changes).
 - Docker Hub is blocked in Claude's workspace: the Docker image was never built here. The pieces were tested with local PHP/MySQL (db-ready.php incl. TLS and creating the DB; app over TLS). If the Render build fails, read its log.
 - Render free web services have no shell: anything the server must do once goes in docker/entrypoint.sh, driven by environment variables.
