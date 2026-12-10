@@ -1,6 +1,38 @@
 # 07 · Deployment
 
-## Pilot on AWS (free tier, no domain yet) — decided 2026-12-10
+## Render + Aiven (free pilot) — current choice, decided 2026-12-10
+| Part | Where | Plan |
+|---|---|---|
+| Website (React + teaching engine) | Render **Static Site** `alfafln-web` (from `alfafln-frontend/render.yaml`) | free |
+| API (CodeIgniter, Docker: `Dockerfile` + `docker/entrypoint.sh`) | Render **Web Service** `alfafln-api`, Singapore (from `alfafln-admin/render.yaml`) | free — sleeps after ~15 min idle; first request then takes up to a minute |
+| Database | **Aiven for MySQL**, free plan (Render has no MySQL) | free |
+The API container sets itself up on every start: writes `.env` from its environment variables, waits for MySQL, creates the database, migrates (tables + teaching content), seeds base data, creates the super admin, and imports schools once from `SCHOOLS_CSV_URL`. Render's free plan has no shell, so nothing has to be typed on the server.
+Free plans and their limits change; check Render's and Aiven's pricing pages before relying on them. Upgrade the API to a paid instance before daily use by teachers.
+
+### Steps (the owner clicks; Claude prepared the files)
+1. **Code where Render can read it.** Render needs GitHub access to the repos. If the GETI-EDU org cannot approve Render yet:
+   on github.com create two **empty private** repos in your own account, `alfafln-admin` and `alfafln-frontend`; then in `Documents\alfafln` run `apply-update.bat` and `push-to-my-github.bat <your-github-username>`. From then on `apply-update.bat` updates both copies.
+2. **Database (Aiven).** console.aiven.io → sign up → *Create service* → **MySQL** → **Free plan** → closest region offered → *Create*. When it is running, from its *Overview* copy **Host, Port, User (avnadmin), Password**, and download/open the **CA certificate** (copy its whole text).
+3. **School list link.** Upload `schools.csv` to Google Drive → *Share → Anyone with the link* → copy the file id from the link (`/d/<ID>/`) and make `https://drive.google.com/uc?export=download&id=<ID>`. It is used once; **turn sharing off** after the first start (the list holds head-teacher names).
+4. **API (Render).** dashboard.render.com → sign up with GitHub (allow access to the repos) → *New → Blueprint* → repo `alfafln-admin` → fill in:
+   `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_CA` (paste the certificate), `SUPERADMIN_MOBILE` (e.g. 9000000001), `SCHOOLS_CSV_URL`,
+   `APP_URL` = `https://alfafln-api.onrender.com/`, `CORS_ORIGINS` = `https://alfafln-web.onrender.com` → *Apply*. The first build takes ~5–10 min; the log ends with `API listening on port …`.
+   Check `https://alfafln-api.onrender.com/api/v1/health`. (If Render gave the service a different address, use that one everywhere below.)
+5. **Website (Render).** *New → Blueprint* → repo `alfafln-frontend` → `VITE_API_BASE_URL` = `https://alfafln-api.onrender.com/api/v1` → *Apply*.
+   If the website's address is not `https://alfafln-web.onrender.com`, put the real one in the API's `CORS_ORIGINS` (*alfafln-api → Environment → Save*; it restarts).
+6. **Try it.** Open the website → sign in with the super admin mobile and `alfafln`. Remove `SCHOOLS_CSV_URL` from the API's environment and turn off the Drive sharing.
+
+### Updating
+Push to the repo Render watches (`apply-update.bat` does it) → Render rebuilds both by itself; the API migrates on start.
+
+### Pilot limits
+- Free API sleeps when idle; free Aiven MySQL is small (fine for the school list, content and a pilot).
+- Forgot-password SMS is off until MSG91 keys are added (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` in the API's environment).
+- Register photos/voice and media stay as today (S3 comes with the AWS layout or a later Render disk/bucket).
+
+---
+
+## AWS pilot (alternative, kept for later)
 Region **Mumbai (ap-south-1)**. Smallest sizes. The API gets a free HTTPS name `<ip-with-dashes>.sslip.io` (sslip.io turns the name into the IP) and a free Let's Encrypt certificate, so passwords stay encrypted without a domain. When the domain arrives: point `api.<domain>` and `app.<domain>` at the same servers and re-run certbot / add the Amplify custom domain.
 
 | Part | AWS service | Size |

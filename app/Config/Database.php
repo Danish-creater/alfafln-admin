@@ -200,5 +200,15 @@ class Database extends Config
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
         }
+
+        // Hosted MySQL that requires TLS (e.g. Aiven): DB_SSL=true, and DB_SSL_CA_FILE = path to the
+        // provider's CA certificate to verify the server (docker/entrypoint.sh writes it from DB_SSL_CA).
+        $ssl = getenv('DB_SSL');
+        if ($ssl !== false && ! in_array(strtolower($ssl), ['', '0', 'false', 'no'], true)) {
+            $ca = (string) getenv('DB_SSL_CA_FILE');
+            $this->default['encrypt'] = $ca !== '' && is_file($ca)
+                ? ['ssl_ca' => $ca, 'ssl_verify' => true]
+                : ['ssl_verify' => false];
+        }
     }
 }

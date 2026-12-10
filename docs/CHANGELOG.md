@@ -57,3 +57,10 @@
 - docs/07: step-by-step pilot on AWS free tier in Mumbai (Amplify + EC2 + RDS + S3), updating, limits.
 - Amplify: Node 22 in the build; rewrite rule keeps `/proto/engine.html` as a file. `build-for-amplify.bat` for deploying without GitHub access.
 - Fixed: on a brand-new database the content load now adds the subjects it needs.
+
+## 2026-12-10 — v0.4.2 · Deploy on Render + Aiven
+- API container: `Dockerfile` (PHP 8.3 + Apache), `docker/entrypoint.sh` (settings from environment, waits for MySQL, migrates, seeds, super admin, schools once), `docker/db-ready.php`.
+- MySQL over TLS for hosted databases (`DB_SSL`, `DB_SSL_CA`).
+- `render.yaml` Blueprints for the API (Singapore, free) and the website (static, free).
+- `push-to-my-github.bat`: copy the repos to your own GitHub so Render can deploy them; `apply-update.bat` keeps that copy updated.
+- docs/07: Render + Aiven guide (AWS guide kept as the alternative).

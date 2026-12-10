@@ -1,0 +1,39 @@
+# Render Blueprint for the ALfA FLN API (docs/07-deployment.md, "Render").
+# Render → New → Blueprint → pick this repo. It asks for the values marked sync: false.
+services:
+  - type: web
+    name: alfafln-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST          # Aiven: Host
+        sync: false
+      - key: DB_PORT          # Aiven: Port (not 3306)
+        sync: false
+      - key: DB_USER          # Aiven: avnadmin
+        sync: false
+      - key: DB_PASSWORD      # Aiven: Password
+        sync: false
+      - key: DB_NAME
+        value: alfafln
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_CA        # Aiven: CA certificate (paste the whole text)
+        sync: false
+      - key: CORS_ORIGINS     # the website address, e.g. https://alfafln-web.onrender.com
+        sync: false
+      - key: APP_URL          # this API's address, e.g. https://alfafln-api.onrender.com/
+        sync: false
+      - key: SUPERADMIN_MOBILE
+        sync: false
+      - key: SUPERADMIN_NAME
+        value: Programme Admin
+      - key: SCHOOLS_CSV_URL  # direct download link to schools.csv, used on the first start only
+        sync: false
+      - key: OTP_DEBUG
+        value: "false"
