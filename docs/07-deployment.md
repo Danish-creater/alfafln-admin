@@ -1,5 +1,14 @@
 # 07 · Deployment
 
+## Show it on other PCs from the laptop (no cloud) — v0.4.3
+For reviews and demos, before any cloud hosting. The laptop runs everything; others only need a browser.
+1. Keep the API running: `alfafln-admin\start-api.bat` (Laragon terminal). Close any `start-local.bat` window.
+2. In `alfafln-frontend` run `share-app.bat`. The website then sends API calls through itself (`/api/v1`, Vite proxy to port 8080), so only port 5173 is used. Allow Node.js through the Windows firewall when asked.
+3. **Same Wi-Fi / office network:** other PCs open one of the `http://<laptop-IP>:5173` addresses it prints.
+4. **From anywhere:** download `cloudflared-windows-amd64.exe` from Cloudflare's official releases (github.com/cloudflare/cloudflared → Releases → latest), rename it `cloudflared.exe`, put it in `alfafln-frontend`, run `share-app.bat` again. A second window shows `https://<random>.trycloudflare.com` — send that link. It changes every time and works only while the laptop and both windows are open.
+Anyone with the link reaches the sign-in page, and accounts still use the default password `alfafln`: share the link only with reviewers and close the windows afterwards.
+
+
 ## Render + Aiven (free pilot) — current choice, decided 2026-12-10
 | Part | Where | Plan |
 |---|---|---|

@@ -64,3 +64,8 @@
 - `render.yaml` Blueprints for the API (Singapore, free) and the website (static, free).
 - `push-to-my-github.bat`: copy the repos to your own GitHub so Render can deploy them; `apply-update.bat` keeps that copy updated.
 - docs/07: Render + Aiven guide (AWS guide kept as the alternative).
+
+## 2026-12-10 — v0.4.3 · Show the app on other PCs
+- `share-app.bat`: other PCs on the same network open the laptop's address; with `cloudflared.exe` a free https link works from anywhere while the laptop is on.
+- The website can reach the API through itself (`/api/v1` → port 8080), so only one port is shared.
+- Render + Aiven paused: Aiven offered no free MySQL for this account.
