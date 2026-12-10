@@ -1,5 +1,5 @@
 {
- "version": "0.3.0",
+ "version": "0.4.0",
  "domains": [
   "Geography & schools",
   "Identity & access",
@@ -1529,7 +1529,7 @@
   {
    "name": "student_book_levels",
    "domain": "Students & attendance",
-   "note": "where each child is in each ALfA book",
+   "note": "where each child is in each ALfA book · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "student_id",
@@ -1586,7 +1586,7 @@
   {
    "name": "attendance_sessions",
    "domain": "Students & attendance",
-   "note": "",
+   "note": "[filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -1680,7 +1680,7 @@
   {
    "name": "attendance_records",
    "domain": "Students & attendance",
-   "note": "",
+   "note": "[filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "attendance_session_id",
@@ -1827,7 +1827,7 @@
   {
    "name": "media_assets",
    "domain": "Content: books & ALfA House",
-   "note": "everything served from S3 / CloudFront",
+   "note": "everything served from S3 / CloudFront · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -1939,7 +1939,7 @@
   {
    "name": "books",
    "domain": "Content: books & ALfA House",
-   "note": "",
+   "note": "[content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2037,7 +2037,7 @@
   {
    "name": "book_levels",
    "domain": "Content: books & ALfA House",
-   "note": "",
+   "note": "[content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2095,7 +2095,7 @@
   {
    "name": "book_pages",
    "domain": "Content: books & ALfA House",
-   "note": "",
+   "note": "[content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2165,7 +2165,7 @@
   {
    "name": "page_notes",
    "domain": "Content: books & ALfA House",
-   "note": "teacher instructions printed in the book",
+   "note": "teacher instructions printed in the book · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2305,7 +2305,7 @@
   {
    "name": "level_activities",
    "domain": "Content: books & ALfA House",
-   "note": "\"more\" class and home activities per level",
+   "note": "\"more\" class and home activities per level · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2375,7 +2375,7 @@
   {
    "name": "level_demo_lines",
    "domain": "Content: books & ALfA House",
-   "note": "the M1/M2 demo dialogue for the level",
+   "note": "the M1/M2 demo dialogue for the level · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2433,7 +2433,7 @@
   {
    "name": "house_parts",
    "domain": "Content: books & ALfA House",
-   "note": "ALfA House: roof, 5 pillars, floor, 2 goals",
+   "note": "ALfA House: roof, 5 pillars, floor, 2 goals · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2561,7 +2561,7 @@
   {
    "name": "house_part_lookfors",
    "domain": "Content: books & ALfA House",
-   "note": "\"what to look for in class\"",
+   "note": "\"what to look for in class\" · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2676,7 +2676,7 @@
   {
    "name": "ui_lines",
    "domain": "Content: books & ALfA House",
-   "note": "praise, try-again, welcome quotes, tour, prompts",
+   "note": "praise, try-again, welcome quotes, tour, prompts · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2748,7 +2748,7 @@
   {
    "name": "games",
    "domain": "Practice games",
-   "note": "20 generators live in the client; this is the catalogue",
+   "note": "20 generators live in the client; this is the catalogue · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -2844,7 +2844,7 @@
   {
    "name": "level_games",
    "domain": "Practice games",
-   "note": "which games fit each chapter (GMAP)",
+   "note": "which games fit each chapter (GMAP) · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "book_level_id",
@@ -2893,7 +2893,7 @@
   {
    "name": "practice_sessions",
    "domain": "Practice games",
-   "note": "one round of 5 questions",
+   "note": "one round of 5 questions · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3052,7 +3052,7 @@
   {
    "name": "practice_answers",
    "domain": "Practice games",
-   "note": "",
+   "note": "[filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3132,7 +3132,7 @@
   {
    "name": "game_level_unlocks",
    "domain": "Practice games",
-   "note": "highest level opened per game",
+   "note": "highest level opened per game · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3320,7 +3320,7 @@
   {
    "name": "lesson_sessions",
    "domain": "Teaching & teacher progress",
-   "note": "one run of \"today's class\" (4 steps)",
+   "note": "one run of \"today's class\" (4 steps) · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3444,7 +3444,7 @@
   {
    "name": "teacher_level_progress",
    "domain": "Teaching & teacher progress",
-   "note": "a star lights when taught AND sent home",
+   "note": "a star lights when taught AND sent home · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3767,7 +3767,7 @@
   {
    "name": "quiz_sets",
    "domain": "Teacher learning & certification",
-   "note": "Galvaniser steps, level quizzes, basic teacher quiz",
+   "note": "Galvaniser steps, level quizzes, basic teacher quiz · [content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -3892,7 +3892,7 @@
   {
    "name": "quiz_questions",
    "domain": "Teacher learning & certification",
-   "note": "",
+   "note": "[content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -4054,7 +4054,7 @@
   {
    "name": "quiz_options",
    "domain": "Teacher learning & certification",
-   "note": "",
+   "note": "[content: loaded + editable, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -4112,7 +4112,7 @@
   {
    "name": "quiz_attempts",
    "domain": "Teacher learning & certification",
-   "note": "",
+   "note": "[filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -4208,7 +4208,7 @@
   {
    "name": "quiz_attempt_answers",
    "domain": "Teacher learning & certification",
-   "note": "",
+   "note": "[filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "quiz_attempt_id",
@@ -4265,7 +4265,7 @@
   {
    "name": "teacher_questions",
    "domain": "Teacher learning & certification",
-   "note": "last Galvaniser step: \"write my own question\"",
+   "note": "last Galvaniser step: \"write my own question\" · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -4364,7 +4364,7 @@
   {
    "name": "points_ledger",
    "domain": "Teacher learning & certification",
-   "note": "\"points saved\" deposits; balance = SUM(points)",
+   "note": "\"points saved\" deposits; balance = SUM(points) · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",
@@ -4956,7 +4956,7 @@
   {
    "name": "home_assignments",
    "domain": "Home practice & parent messages",
-   "note": "\"Send home\": practice, book pages, or child app",
+   "note": "\"Send home\": practice, book pages, or child app · [filled by the app, v0.4.0]",
    "columns": [
     {
      "name": "id",

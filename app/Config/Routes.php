@@ -32,6 +32,8 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $r->put('me/app-state', 'AppState::update');
         $r->get('me/kids', 'AppState::kidsList');
         $r->put('me/kids', 'AppState::kids');
+        $r->post('me/events', 'AppState::events');
+        $r->get('content', 'Content::index');
     });
 
     // --- accounts: superadmin, officers, principals, teachers (each manages lower roles in their area) ---
@@ -59,6 +61,19 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
         $r->delete("masters/{$path}/(:num)", "{$c}::delete/$1", ['filter' => 'jwt:superadmin']);
     }
 
+    // --- teaching content (books, notes, games, quizzes, ALfA House, lines): super admin edits ---
+    $content = ['books' => 'Books', 'levels' => 'Levels', 'page-notes' => 'PageNotes', 'activities' => 'Activities', 'demo-lines' => 'DemoLines',
+        'games' => 'Games', 'quiz-sets' => 'QuizSets', 'quiz-questions' => 'QuizQuestions', 'house-parts' => 'HouseParts', 'lookfors' => 'Lookfors', 'lines' => 'Lines'];
+    foreach ($content as $path => $ctl) {
+        $c = 'ContentAdmin\\' . $ctl;
+        $r->get("content-admin/{$path}", "{$c}::index", ['filter' => 'jwt:superadmin']);
+        $r->get("content-admin/{$path}/(:num)", "{$c}::show/$1", ['filter' => 'jwt:superadmin']);
+        $r->post("content-admin/{$path}", "{$c}::create", ['filter' => 'jwt:superadmin']);
+        $r->put("content-admin/{$path}/(:num)", "{$c}::update/$1", ['filter' => 'jwt:superadmin']);
+        $r->delete("content-admin/{$path}/(:num)", "{$c}::delete/$1", ['filter' => 'jwt:superadmin']);
+    }
+
     // --- reports: officers and principals, limited to their area ---
     $r->get('reports/overview', 'Reports::overview', ['filter' => 'jwt:' . $staff]);
+    $r->get('reports/learning', 'Reports::learning', ['filter' => 'jwt:' . $staff]);
 });

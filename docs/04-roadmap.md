@@ -39,6 +39,15 @@ Phases are ordered so that each one ends with something a teacher can use on a r
 - [x] API smoke test (60+ checks) and browser test of every role; GitHub Actions for both repos; Amplify + Nginx + deploy script
 - [ ] CSV bulk import of accounts
 
+## Phase 1d — Dynamic content and learning records (v0.4.0) ✅
+- [x] Teaching content in the database (books, levels, page notes, activities, demo lines, games, quizzes, ALfA House, lines) — `GET /content`, engine overlay
+- [x] Content editor in the console (super admin)
+- [x] Practice rounds, quizzes, lesson steps, send home recorded as events; levels, game levels, attendance mirrored from the engine
+- [x] Per-child practice on the family login
+- [x] Reports: live counts + learning report (per subject, per game, per quiz, per child)
+- [ ] WhatsApp share links + public parent page `/h/{token}` (tokens already stored)
+- [ ] Register photos/voice to S3; media to S3/CloudFront
+
 ## Phase 1b — Teacher onboarding & home shell
 - Photo-wall entry, my classes (sections + subjects), "4 things" intro
 - "Your 4 things" intro, daily welcome, language toggle, mobile/desktop layout, bottom nav, prompt audio

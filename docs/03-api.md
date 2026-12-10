@@ -17,9 +17,14 @@ Auth header: `Authorization: Bearer <access token>`. Lists are paged with `?page
 | **Masters** ✅ | `GET/POST /masters/{states,districts,blocks,clusters,schools,programmes,subjects,academic-years}` | list (`?q=&page=&per_page=&active=` + parent filters) / create | 1 |
 | | `GET/PUT/DELETE /masters/{res}/{id}` | one / update / deactivate (`?hard=1` deletes when unused) — writes superadmin only | 1 |
 | | `GET /lookups/{states,districts,blocks,clusters,schools,programmes,subjects}?parent_id=&q=` | id/name lists for dropdowns, scoped | 1 |
-| **Reports** ✅ | `GET /reports/overview?level=&id=&days=` | totals for an area + one row per unit below (state → … → school → teachers) | 1 |
+| **Reports** ✅ | `GET /reports/overview?level=&id=&days=` | totals for an area + one row per unit below (state → … → school → teachers); live counts of lessons, sends, practice (% correct), quizzes, stars, attendance | 1 |
+| | `GET /reports/learning?level=&id=&days=` ✅ | per subject: levels taught / sent home / starred / quiz passed, practice per game (rounds, % correct, first try, top level), teacher quizzes; at school level one row per child | 1d |
 | **Engine** ✅ | `GET /me/app-state` · `PUT /me/app-state` | teaching-engine storage per user (`{set:{key:value}, del:[key]}`) | 1c |
 | | `GET /me/kids` · `PUT /me/kids` | children ⇄ students, class sections, guardians, family logins | 1c |
+| | `POST /me/events` ✅ | `{events:[{type: practice\|quiz\|lesson\|send, uuid, …}]}` → learning tables (docs/08) | 1d |
+| | `GET /content` ✅ | the teaching content as the engine keeps it, from the database; ETag | 1d |
+| **Content admin** ✅ | `GET/POST /content-admin/{books,levels,page-notes,activities,demo-lines,games,quiz-sets,quiz-questions,house-parts,lookfors,lines}` · `GET/PUT/DELETE …/{id}` | super admin edits the teaching content; books, levels, games, quiz sets, house parts, lines are edit-only; quiz questions carry their options as `opt0_hi … opt3_en` | 1d |
+| | `GET /lookups/{books,book-levels,book-pages,quiz-sets,house-parts}` | dropdowns for the content editor | 1d |
 | **Health** ✅ | `GET /health` | uptime / DB check | 0 |
 | **Me** ✅ | `GET /me` · `PATCH /me` · `POST /me/password` | profile (with place names; children for family logins), change password (returns fresh tokens) | 1 |
 | | `GET /me/bootstrap` | profile, assignments, students, progress, settings in one call | 1 |

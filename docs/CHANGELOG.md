@@ -43,3 +43,11 @@
 ## 2026-12-09 — v0.3.3 · Student login: all 5 tabs
 - Student/parent login now shows Home, Books, Practice, Children and Me exactly like the original (was Practice only), on phone and desktop.
 - Each account starts at zero; only teachers and principals can add children.
+
+## 2026-12-10 — v0.4.0 · Dynamic content and learning records
+- Teaching content moved into the database: books, levels, page notes, class/home activities, demo dialogue, games, quizzes with options, ALfA House, Tina-Toto lines (migration `LoadContent`, `php spark content:import`).
+- New **Teaching content** section in the console (super admin) to edit all of it; the app shows changes the next time it opens.
+- The app now records practice rounds (with each answer), quizzes (with points), today's-class steps, send home, levels taught/sent/passed, game levels and class attendance.
+- Family login: each child's practice is saved for that child (rounds, % correct, level reached).
+- Reports: live numbers (lessons, sends, practice, % correct, children practising, stars, attendance) and a new learning section (per level, per game, per quiz, per child).
+- API: `GET /content`, `POST /me/events`, `GET /reports/learning`, `/content-admin/*`, content lookups. Smoke test extended (all passing).

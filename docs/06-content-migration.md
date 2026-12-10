@@ -13,7 +13,8 @@ The export is not committed (23 MB of media); it goes to S3. The script is commi
 ## Step 2 — upload media (Phase 0)
 `php spark content:upload <export_dir> --version=1` puts files at `s3://alfa-content-{env}/content/v1/{pages|audio|img}/…` and inserts `media_assets` rows (`asset_key` = `page:hin-06`, `aud:g_cnt_hi`, `img:h_ब`).
 
-## Step 3 — seed content (Phase 0)
+## Step 3 — seed content ✅ (v0.4.0)
+Built as: `tools/proto/export_content.py` (front end) → `app/Database/Content/content_v1.json` → `App\Services\ContentImporter` (migration `LoadContent`, command `php spark content:import [--force]`). Natural keys keep ids stable on re-import. Page images are `media_assets` rows pointing at `/proto/a/pages/…` until step 2 moves them to S3. Plan as first written:
 `php spark content:import <export_dir>`:
 - `books` (hin/num/eng with colours and page counts) → `book_levels` → `book_pages` (level = the level whose page list contains the page) → `page_notes` (tag, text) → `page_hotspots` → `level_activities` (`more.c` class, `more.h` home) → `level_demo_lines` (`ex`).
 - English translations of Hindi/Maths level titles come from the prototype's `EN_T`; note texts are Hindi-only for Hindi/Maths books today (`text_en` NULL) — flag for the content team.

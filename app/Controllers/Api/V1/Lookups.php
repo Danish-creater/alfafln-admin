@@ -25,8 +25,29 @@ class Lookups extends BaseApi
         'subjects'   => ['table' => 'subjects', 'parent' => null, 'scope' => [], 'name' => 'name_en', 'active' => false],
     ];
 
+    /** Content lists for the content editor (no area scoping; content is the same everywhere). */
+    private const CONTENT = [
+        'books'       => "SELECT id, CONCAT(title_en, ' (', code, ')') AS name FROM books ORDER BY id",
+        'book-levels' => "SELECT l.id, CONCAT(b.title_en, ' · ', b.unit_label_en, ' ', l.level_no, ': ', l.title_en) AS name, l.book_id AS parent_id FROM book_levels l JOIN books b ON b.id = l.book_id ORDER BY l.book_id, l.level_no",
+        'book-pages'  => "SELECT p.id, CONCAT(b.title_en, ' · page ', p.page_no, IF(l.level_no IS NULL, '', CONCAT(' (', b.unit_label_en, ' ', l.level_no, ')'))) AS name, p.book_id AS parent_id FROM book_pages p JOIN books b ON b.id = p.book_id LEFT JOIN book_levels l ON l.id = p.book_level_id ORDER BY p.book_id, p.page_no",
+        'quiz-sets'   => "SELECT id, CONCAT(title_en, ' (', code, ')') AS name FROM quiz_sets ORDER BY sort_order",
+        'house-parts' => "SELECT id, CONCAT(title_en, ' · ', title_hi) AS name FROM house_parts ORDER BY sort_order",
+    ];
+
     public function list($what = null)
     {
+        if (isset(self::CONTENT[$what])) {
+            return $this->handle(function () use ($what) {
+                $rows = db_connect()->query(self::CONTENT[$what])->getResultArray();
+                $pid  = (int) $this->request->getGet('parent_id');
+                if ($pid) {
+                    $rows = array_values(array_filter($rows, static fn ($r) => (int) ($r['parent_id'] ?? 0) === $pid));
+                }
+
+                return $this->ok(array_map(static fn ($r) => ['id' => (int) $r['id'], 'name' => $r['name']], $rows));
+            });
+        }
+
         return $this->handle(function () use ($what) {
             $def = self::DEF[$what] ?? throw new ApiException('NOT_FOUND', 'Unknown list', 404);
             $nm  = $def['name'] ?? 'name';

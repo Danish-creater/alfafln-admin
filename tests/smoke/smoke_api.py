@@ -6,7 +6,7 @@ Exercises: login, me, masters CRUD down the hierarchy, accounts for every role, 
 forgot/reset password (needs alfa.otpDebug = true), reports. Creates rows with names starting
 "ZZ Smoke" and removes what it can at the end.
 """
-import json, sys, urllib.request, urllib.error
+import json, sys, time, urllib.request, urllib.error
 
 BASE = sys.argv[1].rstrip("/") + "/api/v1"
 SA = sys.argv[2]
@@ -31,6 +31,13 @@ def call(method, path, body=None, token=None, expect=None):
             fails += 1
         print(f"{'ok ' if ok else 'FAIL'} {method:6} {path:55} {code}" + ("" if ok else f"  expected {expect}: {out.get('error')}"))
     return code, out
+
+
+def check(label, cond):
+    global fails
+    if not cond:
+        fails += 1
+    print(f"{'ok ' if cond else 'FAIL'} {label}")
 
 
 def login(mobile, pw=PW, expect=200):
@@ -117,6 +124,40 @@ _, lo = call("POST", "/auth/login", {"mobile": mob["principal"], "password": PW}
 rt = lo["data"]["refresh_token"]
 call("POST", "/auth/refresh", {"refresh_token": rt}, expect=200)
 call("POST", "/auth/refresh", {"refresh_token": rt}, expect=401)
+
+# teaching content (v0.4.0): the engine's content from the database, editable by the super admin only
+_, c = call("GET", "/content", token=tok["teacher"], expect=200)
+check("content loaded", bool(c["data"].get("ins")) and len(c["data"]["games"]) == 20)
+_, g = call("GET", "/content-admin/games?q=cnt", token=sa, expect=200)
+gid = g["data"][0]["id"]; old = g["data"][0]["name_en"]
+call("PUT", f"/content-admin/games/{gid}", {"name_hi": "गिनो", "name_en": "Count (smoke)"}, token=sa, expect=200)
+_, c2 = call("GET", "/content", token=tok["teacher"], expect=200)
+check("edited game name reaches the app", any(x["en"] == "Count (smoke)" for x in c2["data"]["games"]))
+call("PUT", f"/content-admin/games/{gid}", {"name_hi": "गिनो", "name_en": old}, token=sa, expect=200)
+call("PUT", f"/content-admin/games/{gid}", {"name_en": "x"}, token=tok["teacher"], expect=403)
+call("POST", "/content-admin/books", {"title_hi": "x"}, token=sa, expect=405)
+for res in ["books", "levels", "page-notes", "activities", "demo-lines", "quiz-sets", "quiz-questions", "house-parts", "lookfors", "lines"]:
+    call("GET", f"/content-admin/{res}?per_page=1", token=sa, expect=200)
+
+# learning events (v0.4.0): practice, quiz, lesson, send home → tables → reports
+ev = [
+    {"type": "practice", "uuid": "smoke-p-" + str(int(time.time())), "game": "cnt", "level": 1, "res": [1, 1, 0.5, 0, 1]},
+    {"type": "quiz", "uuid": "smoke-q-" + str(int(time.time())), "set": "level", "book": "hin", "level": 0, "score": 6, "total": 8, "answers": [1, 0, 0, 0, 0, 0, 0, 0]},
+    {"type": "lesson", "uuid": "smoke-l-" + str(int(time.time())), "book": "hin", "level": 0, "page": 6, "stage": 5, "done": 1},
+    {"type": "send", "uuid": "smoke-s-" + str(int(time.time())), "book": "hin", "level": 0, "game": "hfs"},
+    {"type": "nonsense"},
+]
+_, r = call("POST", "/me/events", {"events": ev}, token=tok["teacher"], expect=200)
+check("4 events recorded, 1 skipped", r["data"] == {"recorded": 4, "skipped": 1})
+_, r2 = call("POST", "/me/events", {"events": ev[:1]}, token=tok["teacher"], expect=200)  # same uuid: no second row
+_, ov = call("GET", "/reports/overview", token=tok["principal"], expect=200)
+check("report counts the lesson, send, practice, quiz", all(ov["data"]["totals"][k] >= 1 for k in ("lessons_taught", "home_sends", "practice_sessions", "quizzes_passed")))
+_, lr = call("GET", "/reports/learning", token=tok["principal"], expect=200)
+check("learning report per subject", len(lr["data"]["subjects"]) == 3 and lr["data"]["children"] is not None)
+call("GET", "/reports/learning", token=tok["teacher"], expect=403)
+call("PUT", "/me/app-state", {"set": {"alfa26_lv": json.dumps({"hin": {"t": [True], "s": [True], "q": [False]}})}}, token=tok["teacher"], expect=200)
+_, ov2 = call("GET", "/reports/overview", token=tok["principal"], expect=200)
+check("a level taught and sent home is a star", ov2["data"]["totals"]["stars"] >= 1)
 
 # clean up
 for uid in list(ids.values()) + [t2["data"]["id"]]:

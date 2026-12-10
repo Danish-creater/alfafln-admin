@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-09 · v0.3.3 (student login has all 5 tabs) · schema v0.3.0_
+_Last updated: 2026-12-10 · v0.4.0 (dynamic content + learning records)_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -35,7 +35,8 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 
 ## Current state
 - **Teacher + student sides run on the teaching engine (v0.3.0, decision #22, docs/08)**: the prototype's own screens in a frame at /login (all roles), /teach, /learn; storage per user via /me/app-state; children via /me/kids create students + family logins. Product owner wants it identical to the prototype — **never restyle engine screens; change behaviour only in public/proto/overrides.js; rebuild with tools/proto/build_engine.py**.
-- Pending for real reports: write lesson/practice/quiz events to their tables (see docs/08 'Not yet real').
+- **v0.4.0 dynamic**: content in DB (GET /content, editor at /console/content/*, superadmin) laid over the engine by overrides.js `applyContent`; events (POST /me/events) + app-state mirroring fill practice/quiz/lesson/home/level/attendance tables (Services/TeachingRecorder); reports count them live (`/reports/overview`, `/reports/learning`). See docs/08 "Content from the database" and "Recorded for reports".
+- Still to do from the "dynamic" ask: WhatsApp share links + /h/{token} parent page (home_assignments.link_token is stored), register uploads to S3, editing games-per-level.
 - Built (v0.2.0, local, all checks passing): auth (login, refresh, logout, forgot/reset by OTP, change password), accounts for all roles, masters CRUD for 8 masters, lookups, reports drill-down, React console in Hindi/English, teacher & family landing pages, CI workflows, Amplify config, Nginx config, deploy script.
 - Data: school list imported → 11 states, 28 districts, 257 blocks, 204 clusters, 27,838 schools.
 - **GitHub**: v0.2.0 pushed by the product owner from his laptop (`Documents\alfafln`, merged with the initial README commits). Claude's GitHub app is requested on GETI-EDU but **waiting for an org owner to approve** — until then Claude hands changes over as patch files and the owner pushes.
@@ -43,6 +44,9 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - Next: push; AWS staging (EC2, RDS, buckets, Amplify); CSV bulk import of accounts; Phase 1b teacher onboarding; then Phase 2 (books, reader, today's class).
 
 ## Gotchas
+- Content edits must keep the engine's shapes: `ContentBuilder` output is compared field by field with the export (0 differences) — re-run that check after changing either side. `content:import --force` overwrites admin edits.
+- Events need content ids (game code, quiz set code, book code + level index); if content tables are empty (`/content` returns `{empty:true}`) the engine uses its built-in copy and events are skipped.
+- App-state mirroring runs after the save commits and never fails the save; check `writable/logs` for `[app-state projection]`.
 - overrides.js must not declare a variable named like a prototype global (`MODE`, `S`, `LANG`, `KIDS`…): use `EMODE` for the engine mode. A clash silently broke sign-in once.
 - Layout = width (<900 mobile, ≥900 desktop, decision #23); `alfa2_mode` is device-only and never saved to the API (bridge.js LOCAL_ONLY).
 - Do NOT add, hide or move anything in the prototype's `#ctl` bar or nav — the owner wants every icon where the original has it. Sign out lives only in the Me tab. Compare against the original with side-by-side screenshots before shipping UI changes.

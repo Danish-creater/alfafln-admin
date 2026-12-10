@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ALfA Teacher Platform — MySQL 8 schema (design source of truth)
--- Version: 0.3.0 (teaching engine state)   Engine: InnoDB   Charset: utf8mb4_unicode_ci
+-- Version: 0.4.0 (content in DB + learning records live; no table changes)   Engine: InnoDB   Charset: utf8mb4_unicode_ci
 --
 -- Conventions
 --   * id BIGINT UNSIGNED AUTO_INCREMENT primary keys.
@@ -249,7 +249,7 @@ CREATE TABLE students (
   FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
-CREATE TABLE student_book_levels (                  -- where each child is in each ALfA book
+CREATE TABLE student_book_levels (                  -- where each child is in each ALfA book · [filled by the app, v0.4.0]
   student_id       BIGINT UNSIGNED NOT NULL,
   book_id          BIGINT UNSIGNED NOT NULL,
   current_level    TINYINT UNSIGNED NOT NULL DEFAULT 1,
@@ -259,7 +259,7 @@ CREATE TABLE student_book_levels (                  -- where each child is in ea
   FOREIGN KEY (book_id) REFERENCES books(id)
 );
 
-CREATE TABLE attendance_sessions (
+CREATE TABLE attendance_sessions (  -- [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,
   class_section_id BIGINT UNSIGNED NOT NULL,
@@ -274,7 +274,7 @@ CREATE TABLE attendance_sessions (
   FOREIGN KEY (register_photo_upload_id) REFERENCES uploads(id)
 );
 
-CREATE TABLE attendance_records (
+CREATE TABLE attendance_records (  -- [filled by the app, v0.4.0]
   attendance_session_id BIGINT UNSIGNED NOT NULL,
   student_id            BIGINT UNSIGNED NOT NULL,
   status                ENUM('present','absent') NOT NULL DEFAULT 'present',
@@ -298,7 +298,7 @@ CREATE TABLE student_app_tokens (                   -- QR → the child's own pr
 );
 
 -- @domain Content: books & ALfA House
-CREATE TABLE media_assets (                         -- everything served from S3 / CloudFront
+CREATE TABLE media_assets (                         -- everything served from S3 / CloudFront · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   asset_key        VARCHAR(120) NOT NULL UNIQUE,    -- e.g. page:hin-06, aud:g_cnt_hi, img:h_ब
   kind             ENUM('page_image','image','audio','video','document','link') NOT NULL,
@@ -312,7 +312,7 @@ CREATE TABLE media_assets (                         -- everything served from S3
   created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE books (
+CREATE TABLE books (  -- [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code             VARCHAR(10) NOT NULL UNIQUE,     -- hin, num, eng
   subject_id       BIGINT UNSIGNED NOT NULL,
@@ -326,7 +326,7 @@ CREATE TABLE books (
   FOREIGN KEY (subject_id) REFERENCES subjects(id)
 );
 
-CREATE TABLE book_levels (
+CREATE TABLE book_levels (  -- [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   book_id          BIGINT UNSIGNED NOT NULL,
   level_no         TINYINT UNSIGNED NOT NULL,
@@ -336,7 +336,7 @@ CREATE TABLE book_levels (
   FOREIGN KEY (book_id) REFERENCES books(id)
 );
 
-CREATE TABLE book_pages (
+CREATE TABLE book_pages (  -- [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   book_id          BIGINT UNSIGNED NOT NULL,
   page_no          SMALLINT UNSIGNED NOT NULL,
@@ -348,7 +348,7 @@ CREATE TABLE book_pages (
   FOREIGN KEY (image_media_id) REFERENCES media_assets(id)
 );
 
-CREATE TABLE page_notes (                           -- teacher instructions printed in the book
+CREATE TABLE page_notes (                           -- teacher instructions printed in the book · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   book_page_id     BIGINT UNSIGNED NOT NULL,
   tag              VARCHAR(40) NOT NULL,            -- M1 / M2 / A, Apply / T, Transfer / in class / at home / Level A…
@@ -367,7 +367,7 @@ CREATE TABLE page_hotspots (                        -- tappable QR / video links
   FOREIGN KEY (book_page_id) REFERENCES book_pages(id)
 );
 
-CREATE TABLE level_activities (                     -- "more" class and home activities per level
+CREATE TABLE level_activities (                     -- "more" class and home activities per level · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   book_level_id    BIGINT UNSIGNED NOT NULL,
   setting          ENUM('class','home') NOT NULL,
@@ -377,7 +377,7 @@ CREATE TABLE level_activities (                     -- "more" class and home act
   FOREIGN KEY (book_level_id) REFERENCES book_levels(id)
 );
 
-CREATE TABLE level_demo_lines (                     -- the M1/M2 demo dialogue for the level
+CREATE TABLE level_demo_lines (                     -- the M1/M2 demo dialogue for the level · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   book_level_id    BIGINT UNSIGNED NOT NULL,
   seq              TINYINT UNSIGNED NOT NULL,
@@ -387,7 +387,7 @@ CREATE TABLE level_demo_lines (                     -- the M1/M2 demo dialogue f
   FOREIGN KEY (book_level_id) REFERENCES book_levels(id)
 );
 
-CREATE TABLE house_parts (                          -- ALfA House: roof, 5 pillars, floor, 2 goals
+CREATE TABLE house_parts (                          -- ALfA House: roof, 5 pillars, floor, 2 goals · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code             VARCHAR(10) NOT NULL UNIQUE,     -- R, 1, 2, 3A, 3B, 4, 5, F, LIT, NUM
   kind             ENUM('roof','pillar','floor','goal') NOT NULL,
@@ -404,7 +404,7 @@ CREATE TABLE house_parts (                          -- ALfA House: roof, 5 pilla
   FOREIGN KEY (narration_media_id) REFERENCES media_assets(id)
 );
 
-CREATE TABLE house_part_lookfors (                  -- "what to look for in class"
+CREATE TABLE house_part_lookfors (                  -- "what to look for in class" · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   house_part_id    BIGINT UNSIGNED NOT NULL,
   text_hi          TEXT NOT NULL,
@@ -423,7 +423,7 @@ CREATE TABLE house_part_media (
   FOREIGN KEY (media_asset_id) REFERENCES media_assets(id)
 );
 
-CREATE TABLE ui_lines (                             -- praise, try-again, welcome quotes, tour, prompts
+CREATE TABLE ui_lines (                             -- praise, try-again, welcome quotes, tour, prompts · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   line_key         VARCHAR(40) NOT NULL UNIQUE,
   text_hi          TEXT NOT NULL,
@@ -435,7 +435,7 @@ CREATE TABLE ui_lines (                             -- praise, try-again, welcom
 );
 
 -- @domain Practice games
-CREATE TABLE games (                                -- 20 generators live in the client; this is the catalogue
+CREATE TABLE games (                                -- 20 generators live in the client; this is the catalogue · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code             VARCHAR(10) NOT NULL UNIQUE,     -- cnt, more, bdl, add … esent
   book_id          BIGINT UNSIGNED NOT NULL,
@@ -449,7 +449,7 @@ CREATE TABLE games (                                -- 20 generators live in the
   FOREIGN KEY (icon_media_id) REFERENCES media_assets(id)
 );
 
-CREATE TABLE level_games (                          -- which games fit each chapter (GMAP)
+CREATE TABLE level_games (                          -- which games fit each chapter (GMAP) · [content: loaded + editable, v0.4.0]
   book_level_id    BIGINT UNSIGNED NOT NULL,
   game_id          BIGINT UNSIGNED NOT NULL,
   sort_order       TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -458,7 +458,7 @@ CREATE TABLE level_games (                          -- which games fit each chap
   FOREIGN KEY (game_id) REFERENCES games(id)
 );
 
-CREATE TABLE practice_sessions (                    -- one round of 5 questions
+CREATE TABLE practice_sessions (                    -- one round of 5 questions · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,
   game_id          BIGINT UNSIGNED NOT NULL,
@@ -482,7 +482,7 @@ CREATE TABLE practice_sessions (                    -- one round of 5 questions
   FOREIGN KEY (home_assignment_id) REFERENCES home_assignments(id)
 );
 
-CREATE TABLE practice_answers (
+CREATE TABLE practice_answers (  -- [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   practice_session_id BIGINT UNSIGNED NOT NULL,
   q_index          TINYINT UNSIGNED NOT NULL,
@@ -494,7 +494,7 @@ CREATE TABLE practice_answers (
   FOREIGN KEY (practice_session_id) REFERENCES practice_sessions(id)
 );
 
-CREATE TABLE game_level_unlocks (                   -- highest level opened per game
+CREATE TABLE game_level_unlocks (                   -- highest level opened per game · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   game_id          BIGINT UNSIGNED NOT NULL,
   teacher_id       BIGINT UNSIGNED NULL,
@@ -524,7 +524,7 @@ CREATE TABLE class_goals (                          -- "make it the class goal"
 );
 
 -- @domain Teaching & teacher progress
-CREATE TABLE lesson_sessions (                      -- one run of "today's class" (4 steps)
+CREATE TABLE lesson_sessions (                      -- one run of "today's class" (4 steps) · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,
   teacher_id       BIGINT UNSIGNED NOT NULL,
@@ -541,7 +541,7 @@ CREATE TABLE lesson_sessions (                      -- one run of "today's class
   FOREIGN KEY (book_page_id) REFERENCES book_pages(id)
 );
 
-CREATE TABLE teacher_level_progress (               -- a star lights when taught AND sent home
+CREATE TABLE teacher_level_progress (               -- a star lights when taught AND sent home · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   teacher_id       BIGINT UNSIGNED NOT NULL,
   class_section_id BIGINT UNSIGNED NULL,
@@ -597,7 +597,7 @@ CREATE TABLE teacher_activity_days (                -- teacher attendance, deriv
 );
 
 -- @domain Teacher learning & certification
-CREATE TABLE quiz_sets (                            -- Galvaniser steps, level quizzes, basic teacher quiz
+CREATE TABLE quiz_sets (                            -- Galvaniser steps, level quizzes, basic teacher quiz · [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   code             VARCHAR(20) NOT NULL UNIQUE,     -- gp-R, gp-1 … gp-F, lv-hin-3, basic
   kind             ENUM('galvaniser','level','basic') NOT NULL,
@@ -614,7 +614,7 @@ CREATE TABLE quiz_sets (                            -- Galvaniser steps, level q
   FOREIGN KEY (book_level_id) REFERENCES book_levels(id)
 );
 
-CREATE TABLE quiz_questions (
+CREATE TABLE quiz_questions (  -- [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   quiz_set_id      BIGINT UNSIGNED NOT NULL,
   code             VARCHAR(20) NOT NULL,            -- R.0a, 1.2 …
@@ -633,7 +633,7 @@ CREATE TABLE quiz_questions (
   FOREIGN KEY (quiz_set_id) REFERENCES quiz_sets(id)
 );
 
-CREATE TABLE quiz_options (
+CREATE TABLE quiz_options (  -- [content: loaded + editable, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   quiz_question_id BIGINT UNSIGNED NOT NULL,
   idx              TINYINT UNSIGNED NOT NULL,
@@ -643,7 +643,7 @@ CREATE TABLE quiz_options (
   FOREIGN KEY (quiz_question_id) REFERENCES quiz_questions(id)
 );
 
-CREATE TABLE quiz_attempts (
+CREATE TABLE quiz_attempts (  -- [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,
   teacher_id       BIGINT UNSIGNED NOT NULL,
@@ -658,7 +658,7 @@ CREATE TABLE quiz_attempts (
   FOREIGN KEY (quiz_set_id) REFERENCES quiz_sets(id)
 );
 
-CREATE TABLE quiz_attempt_answers (
+CREATE TABLE quiz_attempt_answers (  -- [filled by the app, v0.4.0]
   quiz_attempt_id  BIGINT UNSIGNED NOT NULL,
   quiz_question_id BIGINT UNSIGNED NOT NULL,
   chosen_index     TINYINT UNSIGNED NOT NULL,
@@ -668,7 +668,7 @@ CREATE TABLE quiz_attempt_answers (
   FOREIGN KEY (quiz_question_id) REFERENCES quiz_questions(id)
 );
 
-CREATE TABLE teacher_questions (                    -- last Galvaniser step: "write my own question"
+CREATE TABLE teacher_questions (                    -- last Galvaniser step: "write my own question" · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   teacher_id       BIGINT UNSIGNED NOT NULL,
   house_part_id    BIGINT UNSIGNED NULL,
@@ -682,7 +682,7 @@ CREATE TABLE teacher_questions (                    -- last Galvaniser step: "wr
   FOREIGN KEY (reviewed_by) REFERENCES users(id)
 );
 
-CREATE TABLE points_ledger (                        -- "points saved" deposits; balance = SUM(points)
+CREATE TABLE points_ledger (                        -- "points saved" deposits; balance = SUM(points) · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   teacher_id       BIGINT UNSIGNED NOT NULL,
   subject_id       BIGINT UNSIGNED NULL,
@@ -770,7 +770,7 @@ CREATE TABLE message_templates (
   text_en          TEXT NOT NULL
 );
 
-CREATE TABLE home_assignments (                     -- "Send home": practice, book pages, or child app
+CREATE TABLE home_assignments (                     -- "Send home": practice, book pages, or child app · [filled by the app, v0.4.0]
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   uuid             CHAR(36) NOT NULL UNIQUE,
   teacher_id       BIGINT UNSIGNED NOT NULL,

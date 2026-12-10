@@ -6,6 +6,7 @@ use App\Controllers\Api\BaseApi;
 use App\Libraries\ApiException;
 use App\Libraries\Roles;
 use App\Services\AuthService;
+use App\Services\TeachingRecorder;
 use Config\Alfa;
 
 /**
@@ -13,6 +14,7 @@ use Config\Alfa;
  *
  * GET /me/app-state            every saved key for the signed-in user  → {key: value}
  * PUT /me/app-state            {set: {key: value}, del: [key]}
+ * POST /me/events             practice rounds, quiz attempts, lesson steps, send-home (TeachingRecorder)
  * PUT /me/kids                 the teacher's children list from the engine → students, class sections,
  *                              guardians and the family (student) login for each parent mobile
  */
@@ -58,8 +60,34 @@ class AppState extends BaseApi
             }
             $this->markActive();
             $db->transComplete();
+            // after the save is committed: mirror it into the learning tables (levels, game levels, attendance)
+            $saved = array_filter($set, fn ($v, $k) => is_string($v) && preg_match(self::KEY, (string) $k), ARRAY_FILTER_USE_BOTH);
+            try {
+                (new TeachingRecorder($this->user(), $db))->project($saved);
+            } catch (\Throwable $e) {
+                // the save itself must never fail because of the reporting copy
+                log_message('error', '[app-state projection] {msg}', ['msg' => $e->getMessage()]);
+            }
 
             return $this->ok(['saved' => count($set), 'deleted' => count($del)]);
+        });
+    }
+
+    /** POST /me/events {events: [{type: practice|quiz|lesson|send, uuid, …}]} */
+    public function events()
+    {
+        return $this->handle(function () {
+            $events = $this->body()['events'] ?? null;
+            if (! is_array($events)) {
+                throw new ApiException('VALIDATION', 'events must be a list', 422);
+            }
+            $db = db_connect();
+            $db->transStart();
+            $out = (new TeachingRecorder($this->user(), $db))->record($events);
+            $this->markActive();
+            $db->transComplete();
+
+            return $this->ok($out);
         });
     }
 
