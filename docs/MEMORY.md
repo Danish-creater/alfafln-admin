@@ -4,7 +4,7 @@
 > Update it at the end of every piece of work, together with the docs, CHANGELOG and ER diagram.
 > The same file is in `docs/MEMORY.md` of both repos; `CLAUDE.md` at each repo root points here.
 
-_Last updated: 2026-12-10 · v0.4.0 (dynamic content + learning records)_
+_Last updated: 2026-12-10 · v0.4.1 (AWS pilot deployment kit)_
 
 ## What we are building
 Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline single HTML file) for government primary schools (grades 1–5) running **ALfA — Accelerated Learning for All**, plus an admin/reporting side for the programme hierarchy. Hindi first, English second. Full prototype inventory: `01-feature-inventory.md`.
@@ -36,6 +36,7 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 ## Current state
 - **Teacher + student sides run on the teaching engine (v0.3.0, decision #22, docs/08)**: the prototype's own screens in a frame at /login (all roles), /teach, /learn; storage per user via /me/app-state; children via /me/kids create students + family logins. Product owner wants it identical to the prototype — **never restyle engine screens; change behaviour only in public/proto/overrides.js; rebuild with tools/proto/build_engine.py**.
 - **v0.4.0 dynamic**: content in DB (GET /content, editor at /console/content/*, superadmin) laid over the engine by overrides.js `applyContent`; events (POST /me/events) + app-state mirroring fill practice/quiz/lesson/home/level/attendance tables (Services/TeachingRecorder); reports count them live (`/reports/overview`, `/reports/learning`). See docs/08 "Content from the database" and "Recorded for reports".
+- **Deployment (decided 2026-12-10)**: AWS pilot, free tier, Mumbai, no domain yet. Amplify (website) + EC2 t3.micro Ubuntu 24.04 with Elastic IP (API at `https://<ip-dashes>.sslip.io`, Let's Encrypt via certbot) + RDS MySQL db.t4g.micro + private S3 bucket for the school CSV. Owner clicks in the AWS console; `deploy/ec2-setup.sh` does the server; guide = docs/07 "Pilot". Claude has no AWS access (no connector; never handle AWS keys). If Amplify cannot see GETI-EDU repos, use Deploy without Git + `build-for-amplify.bat`.
 - Still to do from the "dynamic" ask: WhatsApp share links + /h/{token} parent page (home_assignments.link_token is stored), register uploads to S3, editing games-per-level.
 - Built (v0.2.0, local, all checks passing): auth (login, refresh, logout, forgot/reset by OTP, change password), accounts for all roles, masters CRUD for 8 masters, lookups, reports drill-down, React console in Hindi/English, teacher & family landing pages, CI workflows, Amplify config, Nginx config, deploy script.
 - Data: school list imported → 11 states, 28 districts, 257 blocks, 204 clusters, 27,838 schools.
@@ -44,6 +45,8 @@ Production version of the **ALfA teacher app** (prototype 3.4, a 31 MB offline s
 - Next: push; AWS staging (EC2, RDS, buckets, Amplify); CSV bulk import of accounts; Phase 1b teacher onboarding; then Phase 2 (books, reader, today's class).
 
 ## Gotchas
+- A brand-new database runs migrations before the BaseDataSeeder, so `LoadContent` adds the hin/mat/eng subjects itself if missing (fixed in v0.4.1; tested on an empty DB).
+- Amplify's SPA rewrite must list `html` among file extensions, or `/proto/engine.html` is rewritten to index.html and the teaching engine never loads.
 - Content edits must keep the engine's shapes: `ContentBuilder` output is compared field by field with the export (0 differences) — re-run that check after changing either side. `content:import --force` overwrites admin edits.
 - Events need content ids (game code, quiz set code, book code + level index); if content tables are empty (`/content` returns `{empty:true}`) the engine uses its built-in copy and events are skipped.
 - App-state mirroring runs after the save commits and never fails the save; check `writable/logs` for `[app-state projection]`.

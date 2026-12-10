@@ -51,3 +51,9 @@
 - Family login: each child's practice is saved for that child (rounds, % correct, level reached).
 - Reports: live numbers (lessons, sends, practice, % correct, children practising, stars, attendance) and a new learning section (per level, per game, per quiz, per child).
 - API: `GET /content`, `POST /me/events`, `GET /reports/learning`, `/content-admin/*`, content lookups. Smoke test extended (all passing).
+
+## 2026-12-10 — v0.4.1 · AWS pilot deployment kit
+- `deploy/ec2-setup.sh`: one command sets up the API server (Nginx, PHP 8.3, database, content, schools, super admin, free HTTPS on `<ip>.sslip.io`).
+- docs/07: step-by-step pilot on AWS free tier in Mumbai (Amplify + EC2 + RDS + S3), updating, limits.
+- Amplify: Node 22 in the build; rewrite rule keeps `/proto/engine.html` as a file. `build-for-amplify.bat` for deploying without GitHub access.
+- Fixed: on a brand-new database the content load now adds the subjects it needs.

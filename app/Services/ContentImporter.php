@@ -106,9 +106,13 @@ class ContentImporter
         $ids = [];
         $sort = 0;
         foreach ($c['books'] as $code => $b) {
-            $subject = $this->db->table('subjects')->select('id')->where('code', self::SUBJECT[$code] ?? $code)->get()->getRowArray();
+            $scode   = self::SUBJECT[$code] ?? $code;
+            $subject = $this->db->table('subjects')->select('id')->where('code', $scode)->get()->getRowArray();
             if (! $subject) {
-                throw new RuntimeException("Subject for book {$code} missing — run the BaseDataSeeder first");
+                // a new database: migrations run before the BaseDataSeeder, so add the book's subject here
+                $names = ['hin' => ['हिंदी', 'Hindi'], 'mat' => ['गणित', 'Mathematics'], 'eng' => ['अंग्रेज़ी', 'English']][$scode] ?? [$scode, $scode];
+                $this->db->table('subjects')->insert(['code' => $scode, 'name_hi' => $names[0], 'name_en' => $names[1]]);
+                $subject = ['id' => $this->db->insertID()];
             }
             [$th, $te] = self::pair($b['book']);
             [$uh, $ue] = self::pair($b['unit']);
