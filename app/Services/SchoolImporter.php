@@ -144,6 +144,13 @@ class SchoolImporter
         if ($row) {
             return $this->cache[$ck] = (int) $row['id'];
         }
+        if ($table === 'states' && isset($extra['code'])) {
+            // a state added by hand may already use this short code: take the next free one instead of failing
+            $base = substr($extra['code'], 0, 6);
+            for ($n = 2; $this->db->table('states')->where('code', $extra['code'])->countAllResults() > 0; $n++) {
+                $extra['code'] = $base . $n;
+            }
+        }
         $this->db->table($table)->insert($key + $extra);
         $this->stats[$table]++;
 

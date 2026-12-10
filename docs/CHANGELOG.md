@@ -98,3 +98,7 @@
 
 ## 2026-12-10 — v0.4.9 · School import that finishes
 - Import schools (CSV) retries a batch up to 4 times when the free server is slow or waking up, remembers how far it got, and continues from there when the same file is chosen again.
+
+## 2026-12-10 — v0.4.10 · Import never blocked by a hand-made state
+- Live fix: a hand-made, deactivated state "uttarpradesh" held the code UP, so every import batch with an Uttar Pradesh row failed (Uttar Pradesh, Odisha, Ladakh, Rajasthan, Uttarakhand, Andhra Pradesh and part of Himachal were missing). It was renamed to "Uttar Pradesh" and switched on.
+- The school import now takes the next free state code (e.g. UP2) instead of failing when a code is already used.
