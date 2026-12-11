@@ -111,3 +111,11 @@ vendor/
 
 # Visual Studio Code
 .vscode/
+
+# master data (names, mobiles) — never commit
+/writable/imports/*
+!/writable/imports/.gitkeep
+*.xlsx
+/schools-master.csv
+/teachers-master.csv
+/teachers-not-loaded.csv

@@ -3,6 +3,7 @@
 # Settings come from environment variables (see docs/07-deployment.md, "Render"):
 #   DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD DB_SSL DB_SSL_CA   JWT_SECRET CORS_ORIGINS APP_URL
 #   SUPERADMIN_MOBILE SUPERADMIN_NAME SCHOOLS_CSV_URL   MSG91_AUTH_KEY MSG91_TEMPLATE_ID OTP_DEBUG
+#   MASTER_SCHOOLS_CSV_URL MASTER_TEACHERS_CSV_URL MASTER_IMPORT
 # Every start: write .env, wait for the database, migrate (tables + teaching content), seed base data,
 # create the super admin if missing, import schools once (if SCHOOLS_CSV_URL is set and none exist).
 set -e
@@ -53,6 +54,13 @@ if [ -n "$SCHOOLS_CSV_URL" ] && [ "${SCHOOLS:-0}" = "0" ]; then
   echo "== importing schools (first start only)"
   if curl -fsSL "$SCHOOLS_CSV_URL" -o /tmp/schools.csv; then php spark schools:import /tmp/schools.csv || echo "   school import failed — the API still starts"; else echo "   could not download SCHOOLS_CSV_URL"; fi
   rm -f /tmp/schools.csv
+fi
+
+# master database (schools + teacher logins). The migration LoadMasterData loads it once if the
+# CSVs are reachable; MASTER_IMPORT=true re-runs it on every start (safe: nothing is duplicated).
+if [ "${MASTER_IMPORT:-false}" = "true" ]; then
+  echo "== loading master data"
+  php spark master:import || echo "   master data not loaded — the API still starts"
 fi
 
 if [ "${DEMO_ACCOUNTS:-false}" = "true" ]; then

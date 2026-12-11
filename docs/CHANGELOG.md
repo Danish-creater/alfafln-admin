@@ -115,3 +115,11 @@
 - Accounts: **Import teachers (CSV)** (super admin; batches of 500, retries, resume), new **Sign-in** filter (switched on / off) and **Switch on N** for all switched-off accounts shown in one district or school (`POST /users/import`, `POST /users/bulk-status`). Switched-off chip reads "Switched off".
 - Tested locally with the full files: 8,818 schools added, 27,831 updated, 37 blocks added; 39,176 accounts created; a second run changes nothing (36,649 updated, 39,176 existing). Smoke test extended (temporary code, teacher import, switch on) — all passed.
 
+## 2026-12-11 — v0.4.13 · Master data as a migration
+- New migration `2026-12-11-000004_LoadMasterData`: on `php spark migrate` it loads `schools-master.csv` then `teachers-master.csv` when they can be found — `MASTER_DATA_DIR`, `MASTER_SCHOOLS_CSV_URL` / `MASTER_TEACHERS_CSV_URL`, or `writable/imports/` (git-ignored). Without files it logs "skipped". No table changes (temporary `S-…` codes fit `schools.udise_code`).
+- New command `php spark master:import [folder] [--active]` (re-runnable; teachers switched off unless `--active`). Render: `MASTER_IMPORT=true` runs it on every start.
+- `TeacherImporter` service now shared by `POST /users/import`, the command and the migration; `MasterData` finds/downloads the files (strips the Excel BOM).
+- `.gitignore`: master data files never committed. Smoke test uses per-run names and mobiles (no more clashes with leftovers).
+- Tested: empty database → all migrations + 36,649 schools + 39,176 switched-off logins in ~8 s; again on the full local DB → nothing duplicated (36,649 updated, 39,176 existing); no files → skipped; smoke test passed twice in a row.
+- Fixed `apply-update.bat`: it now looks back 300 commits for applied versions (it looked back 20 and tried to re-apply v0.2.1).
+

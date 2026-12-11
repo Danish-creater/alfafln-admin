@@ -9,6 +9,7 @@ use App\Libraries\Roles;
 use App\Services\AuthService;
 use App\Services\Hierarchy;
 use App\Services\SchoolImporter;
+use App\Services\TeacherImporter;
 use App\Services\UserPresenter;
 use CodeIgniter\Database\BaseBuilder;
 use Config\Alfa;
@@ -136,57 +137,7 @@ class Users extends BaseApi
                 throw new ApiException('VALIDATION', 'Send rows (at most 1000 at a time)', 422);
             }
             $status = ($this->body()['status'] ?? 'suspended') === 'active' ? 'active' : 'suspended';
-            $stats  = ['created' => 0, 'existing' => 0, 'no_school' => 0, 'invalid' => 0];
-            $db     = db_connect();
-
-            $clean = [];
-            foreach ($rows as $r) {
-                $mobile = AuthService::normaliseMobile((string) ($r['mobile'] ?? ''));
-                $code   = SchoolImporter::code((string) ($r['school_code'] ?? ''));
-                $role   = ($r['role'] ?? 'teacher') === 'principal' ? Roles::PRINCIPAL : Roles::TEACHER;
-                if (! preg_match('/^[6-9]\d{9}$/', $mobile) || ! $code) {
-                    $stats['invalid']++;
-
-                    continue;
-                }
-                $clean[$mobile] = ['mobile' => $mobile, 'code' => $code, 'role' => $role,
-                    'name' => mb_substr(trim((string) ($r['name'] ?? '')) ?: 'Teacher', 0, 160),
-                    'email' => filter_var(trim((string) ($r['email'] ?? '')), FILTER_VALIDATE_EMAIL) ?: null];
-            }
-            if (! $clean) {
-                return $this->ok($stats);
-            }
-            $taken = array_column($db->table('users')->select('mobile')->whereIn('mobile', array_keys($clean))->get()->getResultArray(), 'mobile');
-            $schools = [];
-            foreach ($db->table('schools')->select('id, udise_code, state_id, district_id, block_id, cluster_id')
-                ->whereIn('udise_code', array_unique(array_column($clean, 'code')))->get()->getResultArray() as $s) {
-                $schools[$s['udise_code']] = $s;
-            }
-
-            $now  = date('Y-m-d H:i:s');
-            $hash = AuthService::hash(config(Alfa::class)->defaultPassword);
-            $ins  = [];
-            foreach ($clean as $r) {
-                if (in_array($r['mobile'], $taken, true)) {
-                    $stats['existing']++;
-
-                    continue;
-                }
-                $s = $schools[$r['code']] ?? null;
-                if (! $s) {
-                    $stats['no_school']++;
-
-                    continue;
-                }
-                $ins[] = ['uuid' => $this->uuid(), 'role' => $r['role'], 'name' => $r['name'], 'mobile' => $r['mobile'],
-                    'email' => $r['email'], 'password_hash' => $hash, 'preferred_lang' => 'hi', 'status' => $status,
-                    'state_id' => $s['state_id'], 'district_id' => $s['district_id'], 'block_id' => $s['block_id'],
-                    'cluster_id' => $s['cluster_id'], 'school_id' => $s['id'], 'created_by' => $this->user()['id'], 'created_at' => $now];
-            }
-            foreach (array_chunk($ins, 200) as $chunk) {
-                $db->table('users')->insertBatch($chunk);
-            }
-            $stats['created'] = count($ins);
+            $stats  = (new TeacherImporter(db_connect(), $status, (int) $this->user()['id']))->importRows($rows);
 
             return $this->ok($stats);
         });
