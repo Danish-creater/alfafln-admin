@@ -1,5 +1,56 @@
 # 07 · Deployment
 
+## Live server: EC2 + Apache (decided 2026-12-31) — current
+The API runs on the same EC2 box as chapter-challenge, Apache serving `/var/www/html`, as its own folder:
+
+| Part | Where | Address |
+|---|---|---|
+| API (CodeIgniter) | `/var/www/html/alfa-fln`, served from `public/` | `https://api-jbacademy.alfaway.net/alfa-fln/public/` (API: `…/alfa-fln/public/api/v1`) |
+| Database | MySQL on the same box, database **`alfa-fln`**, its own user (not root) | — |
+| Website (React) | Amplify, repo `GETI-EDU/alfafln-frontend`, custom domain **`alfa.guru`** (DNS in Route 53) | `https://alfa.guru` |
+
+**Deploys itself.** Every push to `main` runs `.github/workflows/deploy.yml`: it copies the code to `/var/www/html/alfa-fln` with rsync and runs `php spark migrate` on the server. The server's `.env` and `writable/` are never touched; `.htaccess` at the project root blocks every path outside `public/`. The workflow uses the EC2 secrets `EC2_HOST`, `EC2_USERNAME`, `EC2_SSH_KEY` (same as chapter-challenge). Not copied to the server: `.git`, `.github`, `tests/`, `docs/`, `tools/`, `docker/`, `deploy/`, `Dockerfile`, `render.yaml`, the `*.bat` files.
+
+**One-time setup on the server (by hand):**
+1. Create the database `alfa-fln` (utf8mb4, `utf8mb4_unicode_ci`) and a user that can use only that database.
+2. Create `/var/www/html/alfa-fln/.env` (the workflow only copies code; without `.env` it copies and warns):
+   ```
+   CI_ENVIRONMENT = production
+   app.baseURL = 'https://api-jbacademy.alfaway.net/alfa-fln/public/'
+   app.indexPage = ''
+   app.appTimezone = 'Asia/Kolkata'
+
+   database.default.hostname = <MySQL host>
+   database.default.database = alfa-fln
+   database.default.username = <database user>
+   database.default.password = '<database password>'
+   database.default.DBDriver = MySQLi
+   database.default.port = 3306
+   database.default.charset = utf8mb4
+   database.default.DBCollat = utf8mb4_unicode_ci
+
+   alfa.jwtSecret = <openssl rand -hex 32>
+   alfa.corsOrigins = 'https://alfa.guru,https://www.alfa.guru'
+   alfa.defaultPassword = 'alfafln'
+   alfa.otpDebug = false
+   alfa.msg91AuthKey = <when MSG91 is approved>
+   alfa.msg91TemplateId = <when MSG91 is approved>
+   ```
+   Then `chmod 640`, group = the web server's group (the workflow fixes owners on each deploy).
+3. Run the workflow again (Actions → *Deploy to EC2* → *Run workflow*): it migrates the empty database.
+4. On the server, as the web server's user (`apache` on Amazon Linux, `www-data` on Ubuntu), from `/var/www/html/alfa-fln`:
+   ```
+   sudo -u apache php spark db:seed BaseDataSeeder
+   sudo -u apache php spark schools:import /full/path/to/schools.csv
+   sudo -u apache php spark user:create superadmin 9936231000 "<name>"
+   ```
+   The super admin signs in with that mobile and the default password `alfafln`; change it at first sign-in.
+5. Never run `demo:accounts` on the live database.
+
+**Website (Amplify):** connect `GETI-EDU/alfafln-frontend`, branch `main`. Environment variable `VITE_API_BASE_URL = https://api-jbacademy.alfaway.net/alfa-fln/public/api/v1`. Rewrite rule from the comment in `amplify.yml` (200 rewrite to `/index.html`). Custom domain `alfa.guru` (and `www`) in Amplify; add the records Amplify shows in Route 53.
+
+**Known limits:** forgot-password sends an OTP by SMS through MSG91, which stays off until its keys are set; admins reset passwords from *Accounts* until then.
+
 ## Show it on other PCs from the laptop (no cloud) — v0.4.3
 For reviews and demos, before any cloud hosting. The laptop runs everything; others only need a browser.
 1. Keep the API running: `alfafln-admin\start-api.bat` (Laragon terminal). Close any `start-local.bat` window.

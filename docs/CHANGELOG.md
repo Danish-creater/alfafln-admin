@@ -123,3 +123,9 @@
 - Tested: empty database → all migrations + 36,649 schools + 39,176 switched-off logins in ~8 s; again on the full local DB → nothing duplicated (36,649 updated, 39,176 existing); no files → skipped; smoke test passed twice in a row.
 - Fixed `apply-update.bat`: it now looks back 300 commits for applied versions (it looked back 20 and tried to re-apply v0.2.1).
 
+## 2026-12-31 — Live server on EC2 + Apache
+- `.github/workflows/deploy.yml`: every push to `main` deploys to `/var/www/html/alfa-fln` and runs migrations (same secrets and pattern as chapter-challenge).
+- Root `.htaccess` (copied from chapter-challenge): only `public/` is reachable from the web.
+- Removed the Ubuntu/nginx pilot scripts (`deploy/`): the box runs Apache.
+- docs/07: "Live server" section (API `https://api-jbacademy.alfaway.net/alfa-fln/public/`, website `alfa.guru` on Amplify, `.env` and first-run steps).
+

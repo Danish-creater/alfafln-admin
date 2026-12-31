@@ -1,0 +1,123 @@
+# Deploys the ALfA FLN API to the EC2 server on every push to main (or by hand from the
+# Actions tab). GitHub builds the code with its Composer packages, copies it to
+# /var/www/html/alfa-fln with rsync over SSH, then runs the database migrations there.
+# The server's .env and writable/ (uploads, logs, sessions) are never touched.
+# The site is served by Apache at https://api-jbacademy.alfaway.net/alfa-fln/public/
+# See docs/07-deployment.md → "Live server: EC2 + Apache".
+#
+# Repository secrets (Settings → Secrets and variables → Actions) — already set:
+#   EC2_HOST      the server's address
+#   EC2_USERNAME  the SSH user, with passwordless sudo
+#   EC2_SSH_KEY   that user's private key (keep this one a secret)
+
+name: Deploy to EC2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/www/html/alfa-fln
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, curl, zip, gd, xml
+          tools: composer:v2
+
+      - name: Install Composer packages (no dev tools)
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Check PHP syntax
+        run: find app -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Set up SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST || vars.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY || vars.EC2_SSH_KEY }}
+        run: |
+          test -n "$EC2_HOST" || { echo "::error::EC2_HOST is not set"; exit 1; }
+          test -n "$EC2_SSH_KEY" || { echo "::error::EC2_SSH_KEY is not set"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH_TARGET=${{ secrets.EC2_USERNAME || vars.EC2_USERNAME }}@$EC2_HOST" >> "$GITHUB_ENV"
+
+      - name: Copy the code to the server
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new"
+          $SSH "$SSH_TARGET" "sudo mkdir -p '$APP_DIR'"
+          # --delete removes files deleted from the repo; excluded paths are left alone.
+          # Not copied to the server: git, CI, tests, the Render/Docker files, the
+          # old Ubuntu scripts, tools and docs (none is needed to run the API).
+          rsync -rlz --delete --checksum \
+            --rsync-path="sudo rsync" \
+            -e "$SSH" \
+            --exclude='/.git/' \
+            --exclude='/.github/' \
+            --exclude='/.claude/' \
+            --exclude='/.env' \
+            --exclude='/writable/' \
+            --exclude='/tests/' \
+            --exclude='/docker/' \
+            --exclude='/deploy/' \
+            --exclude='/tools/' \
+            --exclude='/docs/' \
+            --exclude='/Dockerfile' \
+            --exclude='/render.yaml' \
+            --exclude='/phpunit.dist.xml' \
+            --exclude='/*.bat' \
+            ./ "$SSH_TARGET:$APP_DIR/"
+
+      - name: Migrate the database and set permissions
+        run: |
+          ssh -i ~/.ssh/deploy_key "$SSH_TARGET" "APP_DIR='$APP_DIR' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR"
+
+          # The web server's user: www-data (Ubuntu/Debian), apache (Amazon Linux/RHEL) or nginx.
+          WEB_USER=www-data
+          for u in www-data apache nginx; do
+            if id -u "$u" >/dev/null 2>&1; then WEB_USER=$u; break; fi
+          done
+
+          # Owner: the SSH user, so files can also be uploaded over SFTP; group: the web
+          # server, which reads everything and writes writable/. Folders are setgid.
+          DEPLOY_USER=$(id -un)
+          sudo mkdir -p writable/cache writable/logs writable/session writable/debugbar writable/uploads writable/imports
+          sudo chown -R "$DEPLOY_USER:$WEB_USER" "$APP_DIR"
+          sudo find "$APP_DIR" -path "$APP_DIR/writable" -prune -o -type d -exec chmod 2775 {} +
+          sudo find "$APP_DIR" -path "$APP_DIR/writable" -prune -o -type f -exec chmod 664 {} +
+          sudo find writable -type d -exec chmod 2775 {} +
+          sudo chmod -R g+rw writable
+          if [ -f .env ]; then
+            sudo chmod 640 .env
+          else
+            echo "::warning::$APP_DIR/.env is missing: create it on the server (docs/07-deployment.md), then re-run this workflow."
+            exit 0
+          fi
+
+          sudo -u "$WEB_USER" php spark migrate
+          sudo -u "$WEB_USER" php spark cache:clear || true
+          echo "Deployed $(date '+%Y-%m-%d %H:%M:%S %Z'): files owned by $DEPLOY_USER:$WEB_USER"
+          REMOTE
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

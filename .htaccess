@@ -1,0 +1,9 @@
+# Only public/ may be reached from the web. This matters when the site is opened
+# through its folder (e.g. https://example.org/chapter-challenge/public/), where
+# Apache would otherwise also serve composer.json, vendor/, docs/ and the rest.
+# Requests inside public/ are handled by public/.htaccess as usual. Not used when
+# the document root is public/ itself.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule !^public(/|$) - [F,L]
+</IfModule>
